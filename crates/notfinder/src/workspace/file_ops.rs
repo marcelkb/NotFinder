@@ -528,7 +528,7 @@ impl Workspace {
                         .filter_map(|p| {
                             nf_macos::files::set_label(p, label)
                                 .err()
-                                .map(|e| sys::reason(&e))
+                                .map(|e| sys::reason_at(&e, p))
                         })
                         .collect::<Vec<_>>()
                 });

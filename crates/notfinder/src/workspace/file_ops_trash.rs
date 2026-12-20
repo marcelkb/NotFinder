@@ -7,9 +7,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AppContext, Context, Window};
+use gpui::{AnyWindowHandle, AppContext, Context, Window};
 use nf_core::ops::create;
-use nf_core::ops::journal::{items, trash_hint, trash_label, trash_question};
+use nf_core::ops::journal::{
+    items, locked_delete_question, locked_trash_question, trash_hint, trash_label, trash_question,
+};
 use nf_core::ops::{sys, Record, Step};
 use nf_core::ListError;
 
@@ -50,14 +52,25 @@ impl Workspace {
         if !trashed.is_empty() {
             crate::notices::show(cx, messages::already_in_trash(trashed.len()));
         }
+        // Locked items always ask: moving them needs unlocking them first.
+        let locked: Vec<PathBuf> = targets
+            .iter()
+            .filter(|p| sys::is_locked(p))
+            .cloned()
+            .collect();
         let (whole, name) = self.whole_duplicate_sets(&targets, cx);
-        if whole == 0 && !crate::prefs::prefs(cx).explorer.confirm_trash {
-            return self.move_to_trash(targets, cx);
+        if whole == 0 && locked.is_empty() && !crate::prefs::prefs(cx).explorer.confirm_trash {
+            return self.move_to_trash(targets, Vec::new(), cx);
         }
-        let (question, hint) = if whole > 0 {
+        let (question, mut hint) = if whole > 0 {
             (
                 crate::duplicates::rows::whole_sets_question(whole, name.as_deref()),
                 crate::duplicates::rows::WHOLE_SETS_HINT.to_string(),
+            )
+        } else if !locked.is_empty() {
+            (
+                locked_trash_question(&locked),
+                trash_hint(targets.len()).to_string(),
             )
         } else {
             (
@@ -65,6 +78,9 @@ impl Workspace {
                 trash_hint(targets.len()).to_string(),
             )
         };
+        if !locked.is_empty() {
+            hint.push_str(" Locked items are unlocked first.");
+        }
         let ws = cx.entity().downgrade();
         let dialog = cx.new(|cx| {
             ConfirmDialog::new(
@@ -73,7 +89,8 @@ impl Workspace {
                 "Move to Trash",
                 true,
                 move |_, cx| {
-                    ws.update(cx, |ws, cx| ws.move_to_trash(targets, cx)).ok();
+                    ws.update(cx, |ws, cx| ws.move_to_trash(targets, locked, cx))
+                        .ok();
                 },
                 cx,
             )
@@ -97,7 +114,13 @@ impl Workspace {
     }
 
     /// Move to Trash at once; undoable; a notice says what happened.
-    fn move_to_trash(&mut self, targets: Vec<PathBuf>, cx: &mut Context<Self>) {
+    /// `unlock` are locked targets the user agreed to move anyway.
+    fn move_to_trash(
+        &mut self,
+        targets: Vec<PathBuf>,
+        unlock: Vec<PathBuf>,
+        cx: &mut Context<Self>,
+    ) {
         if targets.is_empty() {
             return;
         }
@@ -112,7 +135,11 @@ impl Workspace {
                     if cancel.is_cancelled() {
                         break;
                     }
-                    let result = nf_macos::files::trash_item(&path);
+                    let result = if unlock.contains(&path) {
+                        sys::unlock(&path).and_then(|()| nf_macos::files::trash_item(&path))
+                    } else {
+                        nf_macos::files::trash_item(&path)
+                    };
                     results.push((path, result));
                 }
                 results
@@ -134,7 +161,7 @@ impl Workspace {
                         Err(e) if e.kind() == std::io::ErrorKind::Unsupported => failures.push(format!(
                             "“{name}” can't be moved to the Trash on this volume; use Delete Immediately instead"
                         )),
-                        Err(e) => failures.push(format!("“{name}”: {}", sys::reason(&e))),
+                        Err(e) => failures.push(format!("“{name}”: {}", sys::reason_at(&e, &path))),
                     }
                 }
                 record.label = trash_label(names.len());
@@ -273,8 +300,9 @@ impl Workspace {
                 message,
                 confirm,
                 true,
-                move |_, cx| {
-                    ws.update(cx, |ws, cx| ws.delete_now(targets, job, done, cx))
+                move |window, cx| {
+                    let handle = window.window_handle();
+                    ws.update(cx, |ws, cx| ws.delete_now(targets, job, done, handle, cx))
                         .ok();
                 },
                 cx,
@@ -283,11 +311,14 @@ impl Workspace {
         self.show_overlay(dialog, Placement::Modal, window, cx);
     }
 
+    /// Delete `targets` for good, except locked items: when some are
+    /// left, ask whether to delete them anyway.
     fn delete_now(
         &mut self,
         targets: Vec<PathBuf>,
         job: String,
         done: Option<&'static str>,
+        window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
         let ws = cx.entity().downgrade();
@@ -295,42 +326,148 @@ impl Workspace {
             cx,
             job,
             move |_, cancel| {
-                let mut deleted = Vec::new();
-                let mut errors = Vec::new();
+                let mut run = DeleteRun::default();
                 for path in targets {
                     if cancel.is_cancelled() {
                         break;
                     }
-                    match create::delete_permanently(&path) {
-                        Ok(()) => deleted.push(path),
-                        // Gone meanwhile: nothing left to delete.
-                        Err(_) if std::fs::symlink_metadata(&path).is_err_and(is_gone) => {
-                            deleted.push(path)
-                        }
-                        Err(e) => errors.push(sys::reason(&e)),
+                    let locked_before = run.locked.len();
+                    match create::delete_permanently(&path, &mut run.locked) {
+                        Ok(()) if run.locked.len() > locked_before => run.held.push(path),
+                        Ok(()) => run.deleted.push(path),
+                        Err(e) => run.failed(path, &e),
                     }
                 }
-                (deleted, errors, cancel.is_cancelled())
+                run.cancelled = cancel.is_cancelled();
+                run
             },
-            move |(deleted, errors, cancelled), cx| {
-                crate::disk_usage::store::note_removed(&deleted, cx);
-                crate::duplicates::store::note_removed(&deleted, cx);
-                if let Some(first) = errors.first() {
-                    crate::notices::show_error(
-                        cx,
-                        format!("Couldn't delete {}: {first}", items(errors.len())),
-                    );
-                } else if cancelled {
-                    crate::notices::show(
-                        cx,
-                        format!("Cancelled; {} already deleted", items(deleted.len())),
-                    );
-                } else if let Some(done) = done {
-                    crate::notices::show(cx, done);
+            move |run, cx| {
+                if run.locked.is_empty() || run.cancelled {
+                    run.report(done, cx);
+                } else {
+                    run.report_progress(cx);
+                    let DeleteRun { locked, held, .. } = run;
+                    window
+                        .update(cx, |_, window, cx| {
+                            ws.update(cx, |ws, cx| {
+                                ws.ask_to_delete_locked(locked, held, done, window, cx)
+                            })
+                        })
+                        .ok();
                 }
                 ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
             },
         );
+    }
+
+    /// Delete Immediately left `locked` items, inside `held` (the targets
+    /// that still exist): ask, then delete those for good, unlocked.
+    fn ask_to_delete_locked(
+        &mut self,
+        locked: Vec<PathBuf>,
+        held: Vec<PathBuf>,
+        done: Option<&'static str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ws = cx.entity().downgrade();
+        let dialog = cx.new(|cx| {
+            ConfirmDialog::new(
+                locked_delete_question(&locked),
+                "This can't be undone.",
+                "Delete",
+                true,
+                move |_, cx| {
+                    ws.update(cx, |ws, cx| ws.delete_unlocking(held, done, cx))
+                        .ok();
+                },
+                cx,
+            )
+        });
+        self.show_overlay(dialog, Placement::Modal, window, cx);
+    }
+
+    fn delete_unlocking(
+        &mut self,
+        targets: Vec<PathBuf>,
+        done: Option<&'static str>,
+        cx: &mut Context<Self>,
+    ) {
+        let ws = cx.entity().downgrade();
+        run_job(
+            cx,
+            format!("Deleting {}", items(targets.len())),
+            move |_, cancel| {
+                let mut run = DeleteRun::default();
+                for path in targets {
+                    if cancel.is_cancelled() {
+                        break;
+                    }
+                    match create::delete_permanently_unlocking(&path) {
+                        Ok(()) => run.deleted.push(path),
+                        Err(e) => run.failed(path, &e),
+                    }
+                }
+                run.cancelled = cancel.is_cancelled();
+                run
+            },
+            move |run, cx| {
+                run.report(done, cx);
+                ws.update(cx, |ws, cx| ws.refresh_panes(cx)).ok();
+            },
+        );
+    }
+}
+
+/// What one deleting job did.
+#[derive(Default)]
+struct DeleteRun {
+    deleted: Vec<PathBuf>,
+    errors: Vec<String>,
+    /// Locked items that were kept.
+    locked: Vec<PathBuf>,
+    /// Targets that still exist because they are or hold locked items.
+    held: Vec<PathBuf>,
+    cancelled: bool,
+}
+
+impl DeleteRun {
+    fn failed(&mut self, path: PathBuf, error: &std::io::Error) {
+        // Gone meanwhile: nothing left to delete.
+        if std::fs::symlink_metadata(&path).is_err_and(is_gone) {
+            self.deleted.push(path);
+        } else {
+            self.errors.push(sys::reason_at(error, &path));
+        }
+    }
+
+    /// Tell the views what is gone, and show errors; nothing else yet.
+    fn report_progress(&self, cx: &mut gpui::App) {
+        crate::disk_usage::store::note_removed(&self.deleted, cx);
+        crate::duplicates::store::note_removed(&self.deleted, cx);
+        if let Some(first) = self.errors.first() {
+            crate::notices::show_error(
+                cx,
+                format!("Couldn't delete {}: {first}", items(self.errors.len())),
+            );
+        }
+    }
+
+    /// [`Self::report_progress`], then the closing notice: cancelled, or
+    /// `done` when nothing went wrong.
+    fn report(&self, done: Option<&'static str>, cx: &mut gpui::App) {
+        self.report_progress(cx);
+        if !self.errors.is_empty() {
+            return;
+        }
+        if self.cancelled {
+            crate::notices::show(
+                cx,
+                format!("Cancelled; {} already deleted", items(self.deleted.len())),
+            );
+        } else if let Some(done) = done {
+            crate::notices::show(cx, done);
+        }
     }
 }
 

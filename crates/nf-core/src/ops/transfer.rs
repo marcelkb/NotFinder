@@ -252,14 +252,20 @@ pub(crate) enum TransferError {
 type ItemResult = Result<(Placed, Vec<String>), TransferError>;
 
 fn failure(action: &str, name: &str, err: &io::Error) -> TransferError {
+    failed_because(action, name, err, sys::reason(err))
+}
+
+/// [`failure`] for an error on `source` itself, so a locked item says so.
+fn failure_at(action: &str, source: &Path, err: &io::Error) -> TransferError {
+    let name = crate::entry::display_name(source);
+    failed_because(action, &name, err, sys::reason_at(err, source))
+}
+
+fn failed_because(action: &str, name: &str, err: &io::Error, reason: String) -> TransferError {
     if err.kind() == io::ErrorKind::Interrupted {
         TransferError::Cancelled
     } else {
-        TransferError::Failed(format!(
-            "Couldn't {action} {}: {}",
-            quoted(name),
-            sys::reason(err)
-        ))
+        TransferError::Failed(format!("Couldn't {action} {}: {reason}", quoted(name)))
     }
 }
 
@@ -372,7 +378,6 @@ pub(crate) fn move_item(
     progress: &Progress,
     cancel: &CancelToken,
 ) -> ItemResult {
-    let display = crate::entry::display_name(source);
     for candidate in names_for(name, meta.is_dir(), policy, Mode::Move) {
         let to = dest.join(&candidate);
         match sys::rename_excl_any(source, &to) {
@@ -392,7 +397,7 @@ pub(crate) fn move_item(
             Err(e) if e.raw_os_error() == Some(libc::EXDEV) => {
                 return move_across(source, meta, dest, name, policy, progress, cancel)
             }
-            Err(e) => return Err(failure("move", &display, &e)),
+            Err(e) => return Err(failure_at("move", source, &e)),
         }
     }
     Err(TransferError::Failed(format!(

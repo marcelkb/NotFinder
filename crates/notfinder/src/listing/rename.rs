@@ -20,7 +20,7 @@ use gpui::{
     div, prelude::*, px, AnyElement, AppContext, Context, Entity, Focusable, IntoElement,
     MouseButton, Subscription, Window,
 };
-use nf_core::ops::rename::{self as rules, Commit, NameProblem};
+use nf_core::ops::rename::{self as rules, Commit, NameCase, NameHint, NameProblem};
 use nf_core::ops::{Record, Step};
 
 use super::drag_drop::ItemRef;
@@ -35,6 +35,10 @@ pub struct RenameState {
     path: PathBuf,
     input: Entity<TextInput>,
     problem: Option<NameProblem>,
+    /// Shown while there is no problem; Return still renames.
+    hint: Option<NameHint>,
+    /// How the folder's volume compares names; insensitive until known.
+    case: NameCase,
     /// Focus and event wiring happen at the next render (they need the
     /// window).
     wired: bool,
@@ -137,10 +141,37 @@ impl Listing {
             path: path.to_path_buf(),
             input,
             problem: None,
+            hint: None,
+            case: NameCase::Insensitive,
             wired: false,
             _subscriptions: Vec::new(),
         });
+        self.learn_name_case(path.to_path_buf(), cx);
         self.selection_changed(cx);
+    }
+
+    /// Ask the volume off the UI thread whether names differ by case, for
+    /// the rename of `path` (a network volume can be slow to answer).
+    fn learn_name_case(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let Some(folder) = path.parent().map(Path::to_path_buf) else {
+            return;
+        };
+        let task = cx
+            .background_executor()
+            .spawn(async move { NameCase::of_folder(&folder) });
+        cx.spawn(async move |this, cx| {
+            let case = task.await;
+            this.update(cx, |this, cx| {
+                if let Some(state) = this.file_ops.rename.as_mut() {
+                    if state.path == path {
+                        state.case = case;
+                        this.rename_changed(cx);
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Close the field without renaming.
@@ -212,17 +243,27 @@ impl Listing {
         let state = self.file_ops.rename.as_ref()?;
         let text = state.input.read(cx).text().to_string();
         let siblings = self.sibling_names(&state.path);
-        let problem =
-            rules::validate(&text, &state.name, siblings.iter().map(String::as_str)).err();
+        let problem = rules::validate(
+            &text,
+            &state.name,
+            siblings.iter().map(String::as_str),
+            state.case,
+        )
+        .err();
         Some((text, problem))
     }
 
     fn rename_changed(&mut self, cx: &mut Context<Self>) {
-        let Some((_, problem)) = self.validate_rename(cx) else {
+        let Some((text, problem)) = self.validate_rename(cx) else {
             return;
         };
         let error = cx.theme().error;
         if let Some(state) = self.file_ops.rename.as_mut() {
+            let hint = rules::hint(&text, &state.name);
+            if state.hint != hint {
+                state.hint = hint;
+                cx.notify();
+            }
             if state.problem != problem {
                 state.problem = problem;
                 // The typed name turns red while it can't be used.
@@ -274,7 +315,7 @@ impl Listing {
         let task = cx.background_executor().spawn(async move {
             match rules::rename(&path, &new_name) {
                 Ok(to) => Ok((path, to, new_name)),
-                Err(e) => Err(nf_core::ops::sys::reason(&e)),
+                Err(e) => Err(nf_core::ops::sys::reason_at(&e, &path)),
             }
         });
         cx.spawn(async move |this, cx| match task.await {
@@ -361,11 +402,16 @@ impl Listing {
         )
     }
 
-    /// The pill explaining why the typed name can't be used, at the
-    /// bottom centre of the pane.
+    /// The pill explaining why the typed name can't be used, or else what
+    /// to know about it, at the bottom centre of the pane.
     pub fn rename_pill(&self, cx: &gpui::App) -> Option<AnyElement> {
-        let problem = self.file_ops.rename.as_ref()?.problem?;
+        let state = self.file_ops.rename.as_ref()?;
         let theme = cx.theme();
+        let (message, color) = match (state.problem, state.hint) {
+            (Some(problem), _) => (problem.message(), theme.error),
+            (None, Some(hint)) => (hint.message(), theme.accent),
+            (None, None) => return None,
+        };
         Some(
             div()
                 .absolute()
@@ -385,12 +431,12 @@ impl Listing {
                         .rounded(px(14.))
                         .bg(theme.surface)
                         .border_1()
-                        .border_color(theme.error)
+                        .border_color(color)
                         .shadow_md()
                         .text_size(px(12.))
                         .text_color(theme.text)
-                        .child(div().text_color(theme.error).child("⚠"))
-                        .child(problem.message()),
+                        .child(div().text_color(color).child("⚠"))
+                        .child(message),
                 )
                 .into_any_element(),
         )

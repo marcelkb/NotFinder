@@ -200,6 +200,32 @@ pub fn trash_question(targets: &[PathBuf]) -> String {
     }
 }
 
+/// The question before moving locked items to the Trash.
+pub fn locked_trash_question(locked: &[PathBuf]) -> String {
+    match locked {
+        [one] => format!(
+            "“{}” is locked. Move it to the Trash anyway?",
+            crate::entry::display_name(one)
+        ),
+        _ => format!(
+            "{} are locked. Move them to the Trash anyway?",
+            items(locked.len())
+        ),
+    }
+}
+
+/// The question before deleting locked items that Delete Immediately or
+/// Empty Trash left.
+pub fn locked_delete_question(locked: &[PathBuf]) -> String {
+    match locked {
+        [one] => format!(
+            "“{}” is locked. Delete it anyway?",
+            crate::entry::display_name(one)
+        ),
+        _ => format!("{} are locked. Delete them anyway?", items(locked.len())),
+    }
+}
+
 /// The hint under [`trash_question`] for `n` items: "it" for one, "them"
 /// for several.
 pub fn trash_hint(n: usize) -> &'static str {
@@ -276,6 +302,22 @@ mod tests {
         assert_eq!(
             trash_hint(3),
             "You can put them back from the Trash, or undo with ⌘Z."
+        );
+        assert_eq!(
+            locked_trash_question(&[PathBuf::from("/a.txt")]),
+            "“a.txt” is locked. Move it to the Trash anyway?"
+        );
+        assert_eq!(
+            locked_trash_question(&[PathBuf::from("/a"), PathBuf::from("/b")]),
+            "2 items are locked. Move them to the Trash anyway?"
+        );
+        assert_eq!(
+            locked_delete_question(&[PathBuf::from("/a.txt")]),
+            "“a.txt” is locked. Delete it anyway?"
+        );
+        assert_eq!(
+            locked_delete_question(&[PathBuf::from("/a"), PathBuf::from("/b")]),
+            "2 items are locked. Delete them anyway?"
         );
         assert_eq!(rename_label(&["b.txt".into()]), "Rename of “b.txt”");
         assert_eq!(rename_label(&["a".into(), "b".into()]), "Rename of 2 items");

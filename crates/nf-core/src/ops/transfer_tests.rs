@@ -313,3 +313,19 @@ fn changed_sources_are_kept() {
         [PathBuf::from("a"), PathBuf::from("sub/c")]
     );
 }
+
+#[test]
+fn moving_a_locked_item_says_it_is_locked() {
+    let f = fixture();
+    let (src, dst) = (f.root.join("src"), f.root.join("dst"));
+    fs::create_dir_all(&src).unwrap();
+    fs::create_dir_all(&dst).unwrap();
+    let file = src.join("locked.txt");
+    fs::write(&file, "x").unwrap();
+    let c = sys::c_path(&file).unwrap();
+    // SAFETY: valid NUL-terminated path.
+    assert_eq!(unsafe { libc::lchflags(c.as_ptr(), libc::UF_IMMUTABLE) }, 0);
+    let out = run_req(&f, vec![item(&file, NamePolicy::Own)], &dst, Mode::Move);
+    assert_eq!(out.problems, ["Couldn't move “locked.txt”: it is locked"]);
+    sys::unlock(&file).unwrap();
+}

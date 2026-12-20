@@ -8,7 +8,7 @@ use std::ffi::{c_char, c_int, c_void, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// `clonefile` flags (sys/clonefile.h).
 const CLONE_NOFOLLOW: u32 = 0x0001;
@@ -266,7 +266,51 @@ pub fn pid_alive(pid: u32) -> bool {
 /// read-only (they get owner permissions back first). Never follows
 /// symlinks. Used to clean up staging items and for Delete Immediately.
 pub fn remove_tree(path: &Path) -> io::Result<()> {
+    remove_tree_with(path, &mut LockedItems::Fail)
+}
+
+/// [`remove_tree`], except that locked items (Finder's Locked, the
+/// `uchg` flag) and everything in a locked folder stay: their paths are
+/// added to `locked`, and the folders that still hold them stay too.
+pub fn remove_tree_except_locked(path: &Path, locked: &mut Vec<PathBuf>) -> io::Result<()> {
+    remove_tree_with(path, &mut LockedItems::Keep(locked))
+}
+
+/// [`remove_tree`] that unlocks locked items first. Only for items the
+/// user agreed to delete although they are locked.
+pub fn remove_tree_unlocking(path: &Path) -> io::Result<()> {
+    remove_tree_with(path, &mut LockedItems::Unlock)
+}
+
+/// What [`remove_tree_with`] does with a locked item.
+enum LockedItems<'a> {
+    /// Try to delete it anyway (and fail).
+    Fail,
+    Keep(&'a mut Vec<PathBuf>),
+    Unlock,
+}
+
+impl LockedItems<'_> {
+    fn kept(&self) -> usize {
+        match self {
+            LockedItems::Keep(list) => list.len(),
+            LockedItems::Fail | LockedItems::Unlock => 0,
+        }
+    }
+}
+
+fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
     let meta = std::fs::symlink_metadata(path)?;
+    if flags_lock(&meta) {
+        match locked {
+            LockedItems::Keep(list) => {
+                list.push(path.to_path_buf());
+                return Ok(());
+            }
+            LockedItems::Unlock => unlock(path)?,
+            LockedItems::Fail => {}
+        }
+    }
     if !meta.is_dir() {
         return std::fs::remove_file(path);
     }
@@ -274,17 +318,57 @@ pub fn remove_tree(path: &Path) -> io::Result<()> {
         let mode = meta.permissions().mode() | 0o700;
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
     }
+    let kept_before = locked.kept();
     let mut first_error = None;
     for child in std::fs::read_dir(path)? {
         let child = child?;
-        if let Err(e) = remove_tree(&child.path()) {
+        if let Err(e) = remove_tree_with(&child.path(), locked) {
             first_error.get_or_insert(e);
         }
     }
     match first_error {
         Some(e) => Err(e),
+        None if locked.kept() > kept_before => Ok(()),
         None => std::fs::remove_dir(path),
     }
+}
+
+fn flags_lock(meta: &std::fs::Metadata) -> bool {
+    std::os::macos::fs::MetadataExt::st_flags(meta) & libc::UF_IMMUTABLE != 0
+}
+
+/// True if `path` is locked (Finder's Get Info → Locked, the `uchg` flag):
+/// it can't be changed, renamed, moved or deleted until unlocked.
+pub fn is_locked(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| flags_lock(&meta))
+}
+
+/// Unlock `path` (clear `uchg`), leaving its other flags as they are.
+pub fn unlock(path: &Path) -> io::Result<()> {
+    let flags = std::os::macos::fs::MetadataExt::st_flags(&std::fs::symlink_metadata(path)?);
+    let p = c_path(path)?;
+    // SAFETY: `p` is a valid NUL-terminated path.
+    check(unsafe { libc::lchflags(p.as_ptr(), flags & !libc::UF_IMMUTABLE) })
+}
+
+/// [`reason`] for a failure on `path`: names the lock when that is what
+/// refused it.
+pub fn reason_at(err: &io::Error, path: &Path) -> String {
+    if err.kind() == io::ErrorKind::PermissionDenied && is_locked(path) {
+        "it is locked".into()
+    } else {
+        reason(err)
+    }
+}
+
+/// True if the volume of `folder` tells names apart by case
+/// (`pathconf(_PC_CASE_SENSITIVE)`). False when it can't be asked.
+pub fn case_sensitive(folder: &Path) -> bool {
+    let Ok(path) = c_path(folder) else {
+        return false;
+    };
+    // SAFETY: `path` is a valid NUL-terminated path.
+    unsafe { libc::pathconf(path.as_ptr(), libc::_PC_CASE_SENSITIVE) == 1 }
 }
 
 /// The identity of an item: device and inode.
@@ -367,6 +451,70 @@ pub fn reason(err: &io::Error) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    /// A file locked the way Finder's Get Info → Locked does it.
+    fn lock(path: &Path) {
+        let p = c_path(path).unwrap();
+        // SAFETY: valid NUL-terminated path.
+        assert_eq!(unsafe { libc::lchflags(p.as_ptr(), libc::UF_IMMUTABLE) }, 0);
+    }
+
+    #[test]
+    fn locked_items_are_seen_and_unlocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("f");
+        fs::write(&file, "x").unwrap();
+        assert!(!is_locked(&file));
+        lock(&file);
+        assert!(is_locked(&file));
+        assert!(fs::remove_file(&file).is_err());
+        unlock(&file).unwrap();
+        assert!(!is_locked(&file));
+        fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn failures_on_locked_items_say_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("f");
+        fs::write(&file, "x").unwrap();
+        lock(&file);
+        let err = fs::remove_file(&file).unwrap_err();
+        assert_eq!(reason_at(&err, &file), "it is locked");
+        unlock(&file).unwrap();
+        assert_eq!(reason_at(&err, &file), reason(&err));
+    }
+
+    #[test]
+    fn removing_a_tree_keeps_locked_items() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().join("top");
+        fs::create_dir_all(top.join("sub")).unwrap();
+        fs::create_dir_all(top.join("locked dir")).unwrap();
+        fs::write(top.join("plain"), "x").unwrap();
+        fs::write(top.join("sub/locked"), "x").unwrap();
+        fs::write(top.join("locked dir/inside"), "x").unwrap();
+        lock(&top.join("sub/locked"));
+        lock(&top.join("locked dir"));
+        let mut locked = Vec::new();
+        remove_tree_except_locked(&top, &mut locked).unwrap();
+        locked.sort();
+        assert_eq!(locked, vec![top.join("locked dir"), top.join("sub/locked")]);
+        assert!(!top.join("plain").exists());
+        assert!(top.join("sub/locked").exists());
+        assert!(top.join("locked dir/inside").exists());
+        remove_tree_unlocking(&top).unwrap();
+        assert!(!top.exists());
+    }
+
+    #[test]
+    fn case_sensitivity_matches_the_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a"), "").unwrap();
+        let finds_other_case = dir.path().join("A").exists();
+        assert_eq!(case_sensitive(dir.path()), !finds_other_case);
+        assert!(!case_sensitive(&dir.path().join("missing")));
+    }
 
     #[test]
     fn exclusive_rename_never_replaces() {
