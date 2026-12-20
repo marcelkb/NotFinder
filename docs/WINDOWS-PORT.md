@@ -228,7 +228,9 @@ platform layer reports the same facts. The dangerous gaps:
       - never follow junctions or symlinks: deleting a folder that contains a junction must
         remove the junction, not the target's contents (test with a junction to a folder
         outside the tree);
-      - read-only files: clear `FILE_ATTRIBUTE_READONLY` first (Windows refuses otherwise);
+      - read-only files: Windows refuses to delete them; treat them like locked items on
+        macOS (ask, then clear `FILE_ATTRIBUTE_READONLY`; see "macOS behaviour found while
+        planning" below);
       - files open in another app: Windows refuses (`ERROR_SHARING_VIOLATION`), macOS
         doesn't. The warning must name the item and say "it is open in another app" instead
         of a generic error, and the rest of the selection still goes ahead as on macOS;
@@ -246,6 +248,31 @@ platform layer reports the same facts. The dangerous gaps:
       - "copy 2" name candidates (`ops/naming.rs`) compare case-insensitively.
 - [ ] **Paste / move conflicts**: copy refuses an existing target (`COPY_FILE_FAIL_IF_EXISTS`),
       so the existing clash dialog appears; test replace, keep both and skip.
+
+#### macOS behaviour found while planning (fixed on macOS first, in its own PR)
+
+Three gaps that showed up on macOS while writing this section. They are fixed on macOS
+first; the Windows port must then give the same behaviour:
+
+- **Locked items.** An item locked in Finder (Get Info → Locked, the `uchg` flag) can't be
+  deleted, renamed or moved: the system answers "Operation not permitted" (checked in the
+  shell 2026-12-20: `rm`, `mv` and `rm -rf` on a folder with a locked file inside). NotFinder
+  had no code for the flag, so it showed "permission denied". On macOS: detect the flag
+  (`st_flags & UF_IMMUTABLE`), ask before moving or deleting a locked item, clear the flag
+  (`chflags`) only after the user agreed, and name the lock in error texts.
+  **Windows counterpart**: the read-only attribute (`FILE_ATTRIBUTE_READONLY`) blocks
+  deletion the same way; it should go through the same question, not be cleared silently.
+- **Case-sensitive volumes.** `ops/rename.rs::validate` compares names ignoring case, so on a
+  case-sensitive APFS volume renaming `b.txt` to `A.txt` next to `a.txt` was refused as
+  "Another item already has this name". On macOS the check asks the volume
+  (`pathconf(_PC_CASE_SENSITIVE)`). **Windows counterpart**: NTFS can be case-sensitive per
+  folder (`fsutil file setCaseSensitiveInfo`, used by WSL); ask with
+  `GetFileInformationByHandleEx(FileCaseSensitiveInfo)`.
+- **Names that begin with a dot.** Renaming an item to `.name` hid it without a word. On
+  macOS NotFinder now says so before renaming. **Windows counterpart**: dot names are not
+  hidden by Windows; decide whether NotFinder keeps treating them as hidden there
+  (`notfinder/src/listing/load.rs` sets `is_hidden` from the leading dot) and word the warning
+  to match, or drop it on Windows.
 
 ### 6. Sizes and duplicates
 
