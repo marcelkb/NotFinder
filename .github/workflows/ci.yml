@@ -26,6 +26,10 @@ env:
 jobs:
   check:
     name: fmt, clippy, test, build
+    # The fork's windows-port branch gets no macos-26 runner (the job
+    # waits forever and holds up the Windows job); macOS is checked
+    # locally there. Drop with the windows-port trigger.
+    if: github.ref != 'refs/heads/windows-port'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -80,7 +84,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: cargo clippy
-        run: cargo clippy -p nf-core -p nf-search --all-targets --locked -- -D warnings
+        run: cargo clippy -p nf-core -p nf-search -p nf-win --all-targets --locked -- -D warnings
 
       - name: cargo test
-        run: cargo test -p nf-core -p nf-search --locked
+        run: cargo test -p nf-core -p nf-search -p nf-win --locked
