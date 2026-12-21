@@ -12,6 +12,6 @@ pub use archive::{list_contents, unpack, zip_many, zip_one};
 pub use bulk::read_dir_bulk;
 pub use files::*;
 pub use meta::*;
-pub use places::{home_dir, place_path, MOVIES_LABEL};
+pub use places::{app_data_dir, home_dir, place_path, MOVIES_LABEL};
 pub use trash::{current_folders, is_trash_folder, tidy_trash_entries};
 pub use volumes::*;

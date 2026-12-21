@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-pub use crate::sys::home_dir;
+pub use crate::sys::{app_data_dir, home_dir};
 
 /// Standard places offered in the sidebar and the Go menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -1,4 +1,6 @@
-//! Where NotFinder keeps its files: `~/Library/Application Support/NotFinder/`.
+//! Where NotFinder keeps its files: `NotFinder/` in the system's folder for
+//! app settings (`~/Library/Application Support` on macOS, `%APPDATA%` on
+//! Windows).
 //!
 //! Set `NOTFINDER_SUPPORT_DIR` to use another folder (handy for testing).
 
@@ -9,7 +11,7 @@ pub fn support_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("NOTFINDER_SUPPORT_DIR").filter(|d| !d.is_empty()) {
         return PathBuf::from(dir);
     }
-    nf_core::places::home_dir().join("Library/Application Support/NotFinder")
+    nf_core::places::app_data_dir().join("NotFinder")
 }
 
 pub fn prefs_file() -> PathBuf {

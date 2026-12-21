@@ -10,7 +10,8 @@ use windows_sys::core::GUID;
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
-    FOLDERID_Profile, FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    FOLDERID_Profile, FOLDERID_RoamingAppData, FOLDERID_Videos, SHGetKnownFolderPath,
+    KF_FLAG_DEFAULT,
 };
 
 use crate::places::StandardPlace;
@@ -40,6 +41,14 @@ pub fn home_dir() -> PathBuf {
     known_folder(&FOLDERID_Profile)
         .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from(r"C:\"))
+}
+
+/// Where apps keep their settings: the roaming AppData folder
+/// (`%APPDATA%`).
+pub fn app_data_dir() -> PathBuf {
+    known_folder(&FOLDERID_RoamingAppData)
+        .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
+        .unwrap_or_else(|| home_dir().join(r"AppData\Roaming"))
 }
 
 /// What the Movies place is called on Windows.
@@ -79,6 +88,7 @@ mod tests {
         assert!(home.is_dir(), "{home:?}");
         let documents = StandardPlace::Documents.path().unwrap();
         assert!(documents.is_absolute(), "{documents:?}");
+        assert!(app_data_dir().is_dir(), "{:?}", app_data_dir());
     }
 
     #[test]

@@ -12,6 +12,11 @@ pub fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// Where apps keep their settings: `~/Library/Application Support`.
+pub fn app_data_dir() -> PathBuf {
+    home_dir().join("Library/Application Support")
+}
+
 /// What the Movies place is called.
 pub const MOVIES_LABEL: &str = "Movies";
 
