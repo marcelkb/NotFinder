@@ -204,7 +204,10 @@ mod tests {
     fn names(found: &[Candidate], root: &Path) -> Vec<String> {
         found
             .iter()
-            .map(|c| c.path.strip_prefix(root).unwrap().display().to_string())
+            .map(|c| {
+                let relative = c.path.strip_prefix(root).unwrap();
+                relative.to_string_lossy().replace('\\', "/")
+            })
             .collect()
     }
 
@@ -228,24 +231,27 @@ mod tests {
         fs::create_dir_all(root.join("Pics.photoslibrary/originals")).unwrap();
         fs::write(root.join("Pics.photoslibrary/originals/g.jpg"), &kb).unwrap();
         crate::sys::symlink(&root.join("a.jpg"), &root.join("link.jpg")).unwrap();
-        fs::hard_link(root.join("a.jpg"), root.join("Photos/a-link.jpg")).unwrap();
 
         let found = walk(&root);
-        let names = names(&found, &root);
-        // One of the two hard links, whichever the walk met first.
-        let links: Vec<_> = names
-            .iter()
-            .filter(|n| *n == "a.jpg" || *n == "Photos/a-link.jpg")
-            .collect();
-        assert_eq!(links.len(), 1, "{names:?}");
-        let rest: Vec<_> = names
-            .iter()
-            .filter(|n| *n != "a.jpg" && *n != "Photos/a-link.jpg")
-            .cloned()
-            .collect();
-        assert_eq!(rest, vec!["Photos/2024/b.jpg", "project/e.js"]);
+        let mut names = names(&found, &root);
+        names.sort();
+        assert_eq!(names, vec!["Photos/2024/b.jpg", "a.jpg", "project/e.js"]);
         assert!(found.iter().all(|c| c.len == 2048));
         assert!(found.iter().all(|c| c.modified > 0));
+    }
+
+    #[test]
+    // Windows reads no link counts in bulk yet, so it counts each link
+    // (docs/WINDOWS-PORT.md, section 6).
+    #[cfg(target_os = "macos")]
+    fn hard_links_are_taken_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::write(root.join("a.jpg"), vec![1u8; 2048]).unwrap();
+        fs::create_dir(root.join("Photos")).unwrap();
+        fs::hard_link(root.join("a.jpg"), root.join("Photos/a-link.jpg")).unwrap();
+        // One of the two, whichever the walk met first.
+        assert_eq!(walk(&root).len(), 1);
     }
 
     #[test]

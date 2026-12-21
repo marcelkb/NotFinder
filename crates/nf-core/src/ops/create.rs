@@ -169,6 +169,8 @@ mod tests {
     }
 
     #[test]
+    // Only macOS keeps the top of the system disk read-only.
+    #[cfg(target_os = "macos")]
     fn creating_at_the_disk_root_explains_why() {
         let err = create_new(Path::new("/"), NewKind::Folder).unwrap_err();
         let facts = folder_facts(Path::new("/"), "Macintosh HD");

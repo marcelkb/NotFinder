@@ -142,7 +142,6 @@ pub fn extract(archive: &Path) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
     fn recognises_archives() {
@@ -171,7 +170,11 @@ mod tests {
     }
 
     #[test]
+    // Runs ditto/unzip; tar.exe on Windows is still to do
+    // (docs/WINDOWS-PORT.md, section 3).
+    #[cfg(target_os = "macos")]
     fn compress_and_extract_round_trip() {
+        use std::fs;
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("proj");
         fs::create_dir(&folder).unwrap();

@@ -406,6 +406,8 @@ mod tests {
     }
 
     #[test]
+    // macOS user and group names; Windows has no owners in this sense.
+    #[cfg(target_os = "macos")]
     fn owner_of_root() {
         assert_eq!(owner_label(0, 0), "root (wheel)");
     }

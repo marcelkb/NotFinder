@@ -381,19 +381,13 @@ mod tests {
         fs::create_dir_all(root.join("Tool.app/Contents/MacOS")).unwrap();
         fs::write(root.join("Tool.app/Contents/MacOS/tool"), vec![1u8; 80_000]).unwrap();
         fs::write(root.join("Tool.app/Contents/Info.plist"), b"<plist/>").unwrap();
-        fs::hard_link(root.join("movie.mov"), root.join("code/movie-link.mov")).unwrap();
 
         let scan = Scan::blocking(root.clone());
         assert_eq!(scan.phase(), Phase::Done);
         let tree = scan.tree();
         let top = tree.dir(Tree::ROOT);
-        assert_eq!(top.file_count, 5);
-        assert_eq!(scan.progress().files, 5);
-        // The hard link counts once.
-        let movie = tree.find_item(&root.join("movie.mov")).unwrap();
-        let link = tree.find_item(&root.join("code/movie-link.mov")).unwrap();
-        assert!(tree.item_bytes(movie) + tree.item_bytes(link) >= 300_000);
-        assert_eq!(tree.item_bytes(movie).min(tree.item_bytes(link)), 0);
+        assert_eq!(top.file_count, 4);
+        assert_eq!(scan.progress().files, 4);
         assert!(top.by_category[Category::Developer.index()] >= 50_000);
 
         // The app is one item: totals, no details.
@@ -404,6 +398,24 @@ mod tests {
         assert_eq!(app.file_count, 2);
         assert!(app.bytes >= 80_000);
         assert_eq!(top.bytes, scan.progress().bytes);
+    }
+
+    #[test]
+    // Windows reads no link counts in bulk yet, so it counts each link
+    // (docs/WINDOWS-PORT.md, section 6).
+    #[cfg(target_os = "macos")]
+    fn hard_links_count_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::write(root.join("movie.mov"), vec![1u8; 300_000]).unwrap();
+        fs::create_dir(root.join("code")).unwrap();
+        fs::hard_link(root.join("movie.mov"), root.join("code/movie-link.mov")).unwrap();
+        let scan = Scan::blocking(root.clone());
+        let tree = scan.tree();
+        let movie = tree.find_item(&root.join("movie.mov")).unwrap();
+        let link = tree.find_item(&root.join("code/movie-link.mov")).unwrap();
+        assert!(tree.item_bytes(movie) + tree.item_bytes(link) >= 300_000);
+        assert_eq!(tree.item_bytes(movie).min(tree.item_bytes(link)), 0);
     }
 
     #[test]
