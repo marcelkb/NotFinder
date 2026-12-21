@@ -37,7 +37,7 @@ pub fn remove_tree_unlocking(path: &Path) -> io::Result<()> {
 
 /// What [`remove_tree_with`] does with a locked item.
 enum LockedItems<'a> {
-    /// Try to delete it anyway (and fail).
+    /// Refuse it with `PermissionDenied`.
     Fail,
     Keep(&'a mut Vec<PathBuf>),
     Unlock,
@@ -61,7 +61,9 @@ fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
                 return Ok(());
             }
             LockedItems::Unlock => unlock(path)?,
-            LockedItems::Fail => {}
+            // Windows deletes a read-only file when asked (std ignores
+            // the attribute), so the lock is honoured here, not by the OS.
+            LockedItems::Fail => return Err(io::ErrorKind::PermissionDenied.into()),
         }
     }
     if !meta.is_dir() {
@@ -188,10 +190,11 @@ mod tests {
         assert!(!is_locked(&file));
         lock(&file).unwrap();
         assert!(is_locked(&file));
-        assert!(fs::remove_file(&file).is_err());
+        assert!(remove_tree(&file).is_err());
+        assert!(file.exists());
         unlock(&file).unwrap();
         assert!(!is_locked(&file));
-        fs::remove_file(&file).unwrap();
+        remove_tree(&file).unwrap();
     }
 
     #[test]
@@ -200,7 +203,7 @@ mod tests {
         let file = dir.path().join("f");
         fs::write(&file, "x").unwrap();
         lock(&file).unwrap();
-        let err = fs::remove_file(&file).unwrap_err();
+        let err = remove_tree(&file).unwrap_err();
         assert_eq!(reason_at(&err, &file), LOCKED_REASON);
         unlock(&file).unwrap();
         assert_eq!(reason_at(&err, &file), reason(&err));

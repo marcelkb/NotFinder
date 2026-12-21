@@ -37,10 +37,11 @@ fn a_read_only_file_is_locked_against_deletion_and_says_so() {
     fs::write(&file, "x").unwrap();
     set_read_only(&file, true);
     assert!(crate::ops::sys::is_locked(&file));
-    let err = fs::remove_file(&file).unwrap_err();
+    let err = remove_tree(&file).unwrap_err();
     assert_eq!(reason_at(&err, &file), "it is read-only");
+    assert!(file.exists());
     unlock(&file).unwrap();
-    fs::remove_file(&file).unwrap();
+    remove_tree(&file).unwrap();
 }
 
 #[test]
