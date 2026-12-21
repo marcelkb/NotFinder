@@ -318,6 +318,12 @@ pub fn device_of(path: &Path) -> io::Result<u64> {
     Ok(std::fs::metadata(path)?.dev())
 }
 
+/// The device of the volume that holds the item at `path` itself (a link
+/// is not followed).
+pub fn item_device(path: &Path) -> io::Result<u64> {
+    Ok(std::fs::symlink_metadata(path)?.dev())
+}
+
 /// The identity of the item `meta` describes (device and inode). `path`
 /// is not needed on macOS; Windows reads the identity through it.
 pub fn identity_of(_path: &Path, meta: &std::fs::Metadata) -> (u64, u64) {

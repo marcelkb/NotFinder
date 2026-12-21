@@ -70,14 +70,6 @@ pub struct DragState {
     volume_cache: Option<(PathBuf, PathBuf, bool)>,
 }
 
-fn same_volume(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (std::fs::symlink_metadata(a), std::fs::metadata(b)) {
-        (Ok(a), Ok(b)) => a.dev() == b.dev(),
-        _ => false,
-    }
-}
-
 impl Listing {
     /// Whether a click should be ignored because a drag just ended.
     pub(super) fn suppress_click_after_drag(&self) -> bool {
@@ -138,7 +130,7 @@ impl Listing {
                 .filter(|(d, f, _)| *d == dest && f == first)
                 .map(|(_, _, same)| *same);
             let same = cached.unwrap_or_else(|| {
-                let same = same_volume(first, &dest);
+                let same = nf_core::ops::sys::same_volume(first, &dest);
                 self.file_ops.drag.volume_cache = Some((dest.clone(), first.clone(), same));
                 same
             });

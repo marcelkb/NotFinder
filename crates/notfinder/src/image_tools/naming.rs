@@ -1,13 +1,10 @@
 //! Free names for files the Quick Actions create (spec 26): "photo.pdf",
 //! then "photo 2.pdf", "photo 3.pdf", … Results never overwrite: tools
 //! write to a hidden temporary file in the same folder, which is then
-//! renamed into the first free name with exclusive semantics
-//! (`renamex_np` with `RENAME_EXCL`), so a file that appears in the
-//! meantime is never replaced.
+//! renamed into the first free name with an exclusive rename, so a file
+//! that appears in the meantime is never replaced.
 
-use std::ffi::CString;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -55,23 +52,7 @@ pub fn place(tmp: &Path, dir: &Path, stem: &str, ext: &str) -> io::Result<PathBu
 /// Rename without replacing: `AlreadyExists` when `to` exists. Volumes
 /// without exclusive renames fall back to check-then-rename.
 fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
-    let c_from = CString::new(from.as_os_str().as_bytes())?;
-    let c_to = CString::new(to.as_os_str().as_bytes())?;
-    // SAFETY: two valid NUL-terminated paths.
-    let status = unsafe { libc::renamex_np(c_from.as_ptr(), c_to.as_ptr(), libc::RENAME_EXCL) };
-    if status == 0 {
-        return Ok(());
-    }
-    let err = io::Error::last_os_error();
-    match err.raw_os_error() {
-        Some(libc::ENOTSUP) | Some(libc::EINVAL) => {
-            if std::fs::symlink_metadata(to).is_ok() {
-                return Err(io::ErrorKind::AlreadyExists.into());
-            }
-            std::fs::rename(from, to)
-        }
-        _ => Err(err),
-    }
+    nf_core::ops::sys::rename_excl(from, to)
 }
 
 #[cfg(test)]

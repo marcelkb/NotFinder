@@ -325,6 +325,12 @@ pub fn device_of(path: &Path) -> io::Result<u64> {
     Ok(handle_identity(path)?.0)
 }
 
+/// The volume of the item at `path` itself: `device_of` already opens a
+/// link rather than its target.
+pub fn item_device(path: &Path) -> io::Result<u64> {
+    device_of(path)
+}
+
 /// The identity of the item at `path`: volume serial number and file
 /// index. When the item can't be opened, the path stands in for the index
 /// so two different items never look the same.

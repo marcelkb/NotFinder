@@ -230,7 +230,9 @@ pub fn format_duration(d: Duration) -> String {
     }
 }
 
-#[cfg(test)]
+// The tests build Unix exit statuses; script actions are not offered on
+// Windows yet.
+#[cfg(all(test, unix))]
 mod tests {
     use std::os::unix::process::ExitStatusExt;
     use std::process::ExitStatus;

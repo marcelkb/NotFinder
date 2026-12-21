@@ -6,9 +6,7 @@
 //! the type filters and the time limit. Blocking: call it off the UI
 //! thread.
 
-use std::ffi::CString;
 use std::io::Read;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -115,11 +113,7 @@ pub fn load(path: &Path) -> Option<Script> {
 
 /// Whether the current user may execute `path`.
 fn is_executable(path: &Path) -> bool {
-    let Ok(c_path) = CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    // SAFETY: a valid NUL-terminated path; access() only reads it.
-    unsafe { libc::access(c_path.as_ptr(), libc::X_OK) == 0 }
+    nf_core::ops::sys::is_executable(path)
 }
 
 /// The scripts offered for the right-clicked `item`: those whose filters
@@ -132,7 +126,9 @@ pub fn matching<'a>(scripts: &'a [Script], item: &Item) -> Vec<&'a Script> {
         .collect()
 }
 
-#[cfg(test)]
+// The tests set Unix permissions; script actions are not offered on
+// Windows yet.
+#[cfg(all(test, unix))]
 mod tests {
     use std::os::unix::fs::PermissionsExt;
 

@@ -205,6 +205,14 @@ pub mod media {
         pub fn set_frame(&mut self, _x: f64, _y: f64, _w: f64, _h: f64) {
             match self.never {}
         }
+
+        pub fn set_visible(&mut self, _visible: bool) {
+            match self.never {}
+        }
+
+        pub fn is_visible(&self) -> bool {
+            match self.never {}
+        }
     }
 }
 

@@ -3,7 +3,6 @@
 //! so deleted examples stay deleted. Blocking: call it off the UI thread.
 
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 const README: &str = r#"# NotFinder script actions
@@ -116,7 +115,7 @@ pub fn ensure_folder(dir: &Path) -> io::Result<bool> {
     ] {
         let path = dir.join(name);
         std::fs::write(&path, body)?;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
+        nf_core::ops::sys::make_executable(&path)?;
     }
     Ok(true)
 }

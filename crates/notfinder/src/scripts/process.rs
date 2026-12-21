@@ -4,12 +4,13 @@
 //!
 //! The child gets its own process group, stdin closed, and stdout/stderr
 //! captured (the last few KiB of each). On timeout or cancellation the
-//! whole group gets SIGTERM, then SIGKILL after a short grace period.
+//! whole group is asked to stop (SIGTERM on macOS), then killed after a
+//! short grace period.
 //! [`run`] blocks: call it on a background thread.
 
+use nf_core::ops::sys;
 use std::ffi::OsString;
 use std::io::Read;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -92,7 +93,7 @@ pub fn failure_reason(status: ExitStatus, stderr: &str) -> String {
     if let Some(line) = last_line(stderr) {
         return line.to_string();
     }
-    match (status.code(), status.signal()) {
+    match (status.code(), sys::exit_signal(status)) {
         (Some(code), _) => format!("exit status {code}"),
         (None, Some(signal)) => format!("killed by signal {signal}"),
         _ => status.to_string(),
@@ -106,8 +107,8 @@ pub fn run(spec: &Spec, cancel: &AtomicBool) -> Outcome {
         .args(&spec.args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .process_group(0);
+        .stderr(Stdio::piped());
+    sys::own_process_group(&mut command);
     if let Some(cwd) = &spec.cwd {
         command.current_dir(cwd);
     }
@@ -148,22 +149,21 @@ pub fn run(spec: &Spec, cancel: &AtomicBool) -> Outcome {
     }
 }
 
-/// SIGTERM to the child's process group, SIGKILL after [`GRACE`], then
+/// Ask the child's process group to stop, kill it after [`GRACE`], then
 /// reap the child.
 fn stop(child: &mut Child) {
-    let group = child.id() as libc::pid_t;
-    // SAFETY: plain kill(2) on the process group we created for the child.
-    unsafe { libc::kill(-group, libc::SIGTERM) };
+    let group = child.id();
+    sys::ask_group_to_stop(group);
     let deadline = Instant::now() + GRACE;
     while Instant::now() < deadline {
         if matches!(child.try_wait(), Ok(Some(_))) {
             // The leader is gone; make sure nothing it started lingers.
-            unsafe { libc::kill(-group, libc::SIGKILL) };
+            sys::kill_group(group);
             return;
         }
         std::thread::sleep(POLL);
     }
-    unsafe { libc::kill(-group, libc::SIGKILL) };
+    sys::kill_group(group);
     child.kill().ok();
     child.wait().ok();
 }
@@ -213,7 +213,8 @@ impl Tail {
     }
 }
 
-#[cfg(test)]
+// The tests run /bin/sh scripts; script actions are not offered on Windows yet.
+#[cfg(all(test, unix))]
 mod tests {
     use std::os::unix::fs::PermissionsExt;
 

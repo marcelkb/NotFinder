@@ -28,10 +28,9 @@ impl Cancel {
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::SeqCst);
         let pid = self.pid.load(Ordering::SeqCst);
-        if pid > 0 {
-            // SAFETY: plain syscall; the group was created for this command.
-            unsafe {
-                libc::killpg(pid, libc::SIGTERM);
+        if let Ok(leader) = u32::try_from(pid) {
+            if leader > 0 {
+                nf_core::ops::sys::ask_group_to_stop(leader);
             }
         }
     }
@@ -44,17 +43,17 @@ impl Cancel {
 /// Run `command` in `cwd` and wait for it. Blocking: call it on a
 /// background thread. `Err` when the shell can't be started.
 pub fn run(command: &str, cwd: &Path, cancel: &Cancel) -> std::io::Result<Output> {
-    use std::os::unix::process::CommandExt;
-    let child = Command::new("/bin/sh")
+    let mut shell = Command::new("/bin/sh");
+    shell
         .arg("-l")
         .arg("-c")
         .arg(command)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .process_group(0)
-        .spawn()?;
+        .stderr(Stdio::piped());
+    nf_core::ops::sys::own_process_group(&mut shell);
+    let child = shell.spawn()?;
     cancel.pid.store(child.id() as i32, Ordering::SeqCst);
     if cancel.is_cancelled() {
         cancel.cancel();

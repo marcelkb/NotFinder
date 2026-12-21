@@ -22,14 +22,6 @@ pub(super) fn folder_name(path: &Path) -> String {
     nf_core::entry::display_name(path)
 }
 
-fn same_volume(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (std::fs::symlink_metadata(a), std::fs::metadata(b)) {
-        (Ok(a), Ok(b)) => a.dev() == b.dev(),
-        _ => false,
-    }
-}
-
 impl Workspace {
     /// Copy or move `sources` into `dest`: plan, ask, run.
     pub(super) fn transfer_into(
@@ -72,7 +64,7 @@ impl Workspace {
             let (mut copies, mut moves) = (Vec::new(), Vec::new());
             for path in paths {
                 let mode = force.unwrap_or_else(|| {
-                    if same_volume(&path, &check_dest) {
+                    if nf_core::ops::sys::same_volume(&path, &check_dest) {
                         Mode::Move
                     } else {
                         Mode::Copy

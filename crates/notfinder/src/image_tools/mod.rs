@@ -109,8 +109,7 @@ fn find_cutout_helper() -> Option<PathBuf> {
 }
 
 fn is_executable_file(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    nf_core::ops::sys::is_executable(path)
 }
 
 /// Whether Remove Background is offered (the helper is bundled and macOS

@@ -188,14 +188,15 @@ open "$INSTALLED"
 
 /// Step 7: start the detached helper. The caller quits NotFinder next.
 pub fn launch_helper(prepared: &Prepared, release: &Release) -> Result<()> {
-    use std::os::unix::process::CommandExt;
     let script = prepared
         .dmg
         .parent()
         .unwrap_or(Path::new("/tmp"))
         .join("install-update.sh");
     let started = std::fs::write(&script, HELPER).and_then(|_| {
-        Command::new("/bin/bash")
+        let mut helper = Command::new("/bin/bash");
+        nf_core::ops::sys::own_process_group(&mut helper);
+        helper
             .arg(&script)
             .arg(&prepared.installed)
             .arg(&prepared.new_app)
@@ -206,7 +207,6 @@ pub fn launch_helper(prepared: &Prepared, release: &Release) -> Result<()> {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .process_group(0)
             .spawn()
     });
     if let Err(e) = started {

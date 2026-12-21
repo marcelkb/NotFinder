@@ -227,6 +227,8 @@ mod tests {
     }
 
     #[test]
+    // A /bin/sh stand-in for the macOS-only cutout helper.
+    #[cfg(unix)]
     fn remove_background_reports_the_helpers_message() {
         let dir = TestDir::new("image-tools");
         let png = sample_png(dir.path(), "cat.png", 8, 8);

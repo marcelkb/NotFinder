@@ -10,6 +10,15 @@ use std::path::{Path, PathBuf};
 
 pub use crate::sys::*;
 
+/// Whether `item` (a link itself, not its target) is on the same volume as
+/// `folder`. False when either can't be read.
+pub fn same_volume(item: &Path, folder: &Path) -> bool {
+    match (item_device(item), device_of(folder)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
 /// True if `path` exists (without following a final symlink).
 pub fn exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
@@ -181,6 +190,15 @@ pub fn reason(err: &io::Error) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn items_in_a_folder_are_on_its_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        fs::write(&file, "a").unwrap();
+        assert!(same_volume(&file, dir.path()));
+        assert!(!same_volume(&dir.path().join("missing"), dir.path()));
+    }
 
     #[test]
     fn locked_items_are_seen_and_unlocked() {

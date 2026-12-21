@@ -8,7 +8,6 @@
 //! the front. URLs that arrive before the window exists wait in the
 //! channel until [`listen`] runs.
 
-use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 
 use futures::channel::mpsc::UnboundedReceiver;
@@ -29,7 +28,7 @@ pub fn file_url_to_path(url: &str) -> Option<PathBuf> {
     }
     let rest = rest.split(['?', '#']).next().unwrap_or(rest);
     let bytes = percent_decode(rest.as_bytes())?;
-    let mut path = PathBuf::from(std::ffi::OsString::from_vec(bytes));
+    let mut path = nf_core::ops::sys::path_from_bytes(bytes);
     if path.as_os_str().len() > 1 && path.as_os_str().as_encoded_bytes().ends_with(b"/") {
         path = PathBuf::from(path.to_string_lossy().trim_end_matches('/'));
     }
