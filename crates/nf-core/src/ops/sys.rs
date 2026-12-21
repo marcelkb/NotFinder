@@ -15,12 +15,6 @@ pub fn exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 
-/// fsync a file or folder.
-pub fn fsync(path: &Path) -> io::Result<()> {
-    let file = std::fs::File::open(path)?;
-    file.sync_all()
-}
-
 /// Remove `path` and everything in it, even folders that have become
 /// read-only (they get owner permissions back first). Never follows
 /// symlinks. Used to clean up staging items and for Delete Immediately.
@@ -71,7 +65,7 @@ fn remove_tree_with(path: &Path, locked: &mut LockedItems) -> io::Result<()> {
         }
     }
     if !meta.is_dir() {
-        return std::fs::remove_file(path);
+        return remove_entry(path, &meta);
     }
     allow_removing_children(path, &meta)?;
     let kept_before = locked.kept();
@@ -99,7 +93,7 @@ pub fn is_locked(path: &Path) -> bool {
 /// refused it.
 pub fn reason_at(err: &io::Error, path: &Path) -> String {
     if err.kind() == io::ErrorKind::PermissionDenied && is_locked(path) {
-        "it is locked".into()
+        LOCKED_REASON.into()
     } else {
         reason(err)
     }
@@ -156,6 +150,9 @@ impl Snapshot {
 /// A short reason for an error, as used in messages ("permission denied").
 pub fn reason(err: &io::Error) -> String {
     use io::ErrorKind as K;
+    if in_use_elsewhere(err) {
+        return "it is open in another app".into();
+    }
     match err.kind() {
         K::PermissionDenied => "permission denied".into(),
         K::AlreadyExists => "an item with that name already exists".into(),

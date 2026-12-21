@@ -1,6 +1,5 @@
 //! Mounted volumes: the boot volume plus everything in `/Volumes`.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Name used for the boot volume when `/Volumes` has no link to `/`.
@@ -27,31 +26,7 @@ pub struct VolumesDirItem {
 
 /// List mounted volumes. Blocks on the file system: call it off the UI thread.
 pub fn list_volumes() -> Vec<Volume> {
-    let root = Path::new("/Volumes");
-    let items = match fs::read_dir(root) {
-        Ok(read) => read
-            .filter_map(|e| e.ok())
-            .map(|e| {
-                let path = e.path();
-                let is_link = e.file_type().map(|t| t.is_symlink()).unwrap_or(false);
-                let links_to_root = is_link
-                    && fs::canonicalize(&path)
-                        .map(|p| p == Path::new("/"))
-                        .unwrap_or(false);
-                let no_browse = !links_to_root && crate::sys::is_no_browse(&path);
-                VolumesDirItem {
-                    name: e.file_name().to_string_lossy().into_owned(),
-                    links_to_root,
-                    no_browse,
-                }
-            })
-            .collect(),
-        Err(err) => {
-            log::warn!("can't read /Volumes: {err}");
-            Vec::new()
-        }
-    };
-    volumes_from_items(root, items)
+    crate::sys::list_volumes()
 }
 
 /// Turn the items of `/Volumes` into the volume list: the boot volume first

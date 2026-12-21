@@ -230,6 +230,26 @@ pub fn set_times(path: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
     })
 }
 
+/// fsync a file or folder.
+pub fn fsync(path: &Path) -> io::Result<()> {
+    std::fs::File::open(path)?.sync_all()
+}
+
+/// Remove `path`, which is not a folder (a file or a symlink, which is
+/// not followed).
+pub fn remove_entry(path: &Path, _meta: &std::fs::Metadata) -> io::Result<()> {
+    std::fs::remove_file(path)
+}
+
+/// The words for a locked item in failure texts.
+pub const LOCKED_REASON: &str = "it is locked";
+
+/// True if another app holding the item open refused the operation.
+/// macOS never refuses for that reason.
+pub fn in_use_elsewhere(_err: &io::Error) -> bool {
+    false
+}
+
 /// A full barrier on `dir`: `F_FULLFSYNC` (data really on the medium),
 /// falling back to fsync where the volume doesn't support it.
 pub fn full_fsync(dir: &Path) -> io::Result<()> {

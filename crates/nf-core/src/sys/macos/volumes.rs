@@ -1,6 +1,7 @@
 //! Volume facts from `statfs`/`getfsstat`.
 
 use std::ffi::{CStr, CString};
+use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
@@ -88,6 +89,35 @@ pub fn is_no_browse(path: &Path) -> bool {
     let mut buf: libc::statfs = unsafe { std::mem::zeroed() };
     let rc = unsafe { libc::statfs(cpath.as_ptr(), &mut buf) };
     rc == 0 && (buf.f_flags & libc::MNT_DONTBROWSE as u32) != 0
+}
+
+/// The boot volume plus everything in `/Volumes`.
+pub fn list_volumes() -> Vec<crate::volumes::Volume> {
+    let root = Path::new("/Volumes");
+    let items = match fs::read_dir(root) {
+        Ok(read) => read
+            .filter_map(|e| e.ok())
+            .map(|e| {
+                let path = e.path();
+                let is_link = e.file_type().map(|t| t.is_symlink()).unwrap_or(false);
+                let links_to_root = is_link
+                    && fs::canonicalize(&path)
+                        .map(|p| p == Path::new("/"))
+                        .unwrap_or(false);
+                let no_browse = !links_to_root && is_no_browse(&path);
+                crate::volumes::VolumesDirItem {
+                    name: e.file_name().to_string_lossy().into_owned(),
+                    links_to_root,
+                    no_browse,
+                }
+            })
+            .collect(),
+        Err(err) => {
+            log::warn!("can't read /Volumes: {err}");
+            Vec::new()
+        }
+    };
+    crate::volumes::volumes_from_items(root, items)
 }
 
 #[cfg(test)]
