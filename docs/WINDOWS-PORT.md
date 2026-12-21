@@ -130,6 +130,8 @@ Done:
   there, views on Ctrl+Shift+1…4, Switch Pane on F6; macOS-only fixed keys stay on macOS.
   Key hints and help texts name keys the Windows way ("Ctrl+Shift+N") off macOS.
 - Window buttons and drag area in the title strip off macOS.
+- Settings name Windows instead of macOS ("Match Windows appearance", Icon Pack "built-in
+  icons").
 - Folder sizes never follow junctions (tested with a loop); hard links count once in Disk
   Usage and Duplicates (each file is opened for its identity).
 - "N folders not readable" in Disk Usage and Duplicates: the Full Disk Access tooltip and
@@ -139,8 +141,8 @@ Done:
 Open:
 - The click test (section 8), including the title strip's path click inside the drag area
   and double-click to maximize.
-- Texts that name macOS where Windows differs: "Match macOS appearance", "Using macOS
-  icons" / "Use macOS icons" in Icon Pack, the reopen note in `listing/states.rs`.
+- On Windows by hand: "Match Windows appearance" follows the system's light and dark mode
+  (GPUI's `window_appearance` there is not checked yet).
 
 ### 1. Split on macOS first (no behaviour change)
 
