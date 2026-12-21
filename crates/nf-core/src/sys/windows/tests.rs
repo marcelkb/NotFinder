@@ -15,6 +15,18 @@ use super::*;
 use crate::disk_usage::bulk::ObjKind;
 use crate::ops::sys::{reason, reason_at, remove_tree, Identity};
 
+/// A junction at `at` to folder `target` (no admin rights needed, unlike
+/// a symlink).
+fn make_junction(at: &Path, target: &Path) {
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(at)
+        .arg(target)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+}
+
 fn add_attributes(path: &Path, extra: u32) {
     let attributes = fs::symlink_metadata(path).unwrap().file_attributes() | extra;
     let p = wide_path(path);
@@ -69,20 +81,28 @@ fn removing_a_tree_removes_a_junction_but_not_its_target() {
     fs::create_dir(&outside).unwrap();
     fs::write(outside.join("keep.txt"), "keep").unwrap();
     fs::create_dir(&top).unwrap();
-    let junction = top.join("junction");
-    let made = std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(&junction)
-        .arg(&outside)
-        .output()
-        .unwrap();
-    assert!(made.status.success(), "{made:?}");
+    make_junction(&top.join("junction"), &outside);
     remove_tree(&top).unwrap();
     assert!(!top.exists());
     assert_eq!(
         fs::read_to_string(outside.join("keep.txt")).unwrap(),
         "keep"
     );
+}
+
+#[test]
+fn folder_sizes_never_follow_a_junction_loop() {
+    // Like AppData\Local\Application Data, which points back at its parent.
+    let dir = tempfile::tempdir().unwrap();
+    let top = dir.path().join("top");
+    fs::create_dir(&top).unwrap();
+    fs::write(top.join("a.bin"), [0u8; 1000]).unwrap();
+    make_junction(&top.join("Application Data"), &top);
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let size = crate::dir_size::dir_size(&top, 10_000, &never).unwrap();
+    // The file once, plus at most the junction entry itself.
+    let bytes = size.bytes().expect("a total, not TooLarge");
+    assert!((1000..2000).contains(&bytes), "{size:?}");
 }
 
 #[test]
