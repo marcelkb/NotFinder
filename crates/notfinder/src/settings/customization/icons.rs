@@ -158,6 +158,19 @@ fn choose_pack(window: &mut Window, cx: &mut App) {
     folder_picker::show(picker, window, cx);
 }
 
+/// What the file list shows without a pack: the system's icons on macOS,
+/// NotFinder's own elsewhere (there is no system icon lookup there yet).
+const SYSTEM_ICONS: &str = if cfg!(target_os = "macos") {
+    "macOS icons"
+} else {
+    "built-in icons"
+};
+const SYSTEM_ICON: &str = if cfg!(target_os = "macos") {
+    "macOS icon"
+} else {
+    "built-in icon"
+};
+
 pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
     let theme = cx.theme().clone();
     let status = match app_theme::icon_pack::current(cx) {
@@ -167,7 +180,7 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| path.display().to_string())
         ),
-        None => "Using macOS icons".to_string(),
+        None => format!("Using {SYSTEM_ICONS}"),
     };
     let body = div()
         .px(px(16.))
@@ -186,25 +199,26 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
                         .on_click(|_, window, cx| choose_pack(window, cx)),
                 )
                 .child(
-                    widgets::button("icon-pack-clear", "Use macOS icons", &theme).on_click(
-                        |_, _, cx| {
+                    widgets::button("icon-pack-clear", format!("Use {SYSTEM_ICONS}"), &theme)
+                        .on_click(|_, _, cx| {
                             app_theme::update(cx, |c| c.icon_pack = None);
                             icon_pack_changed(cx);
-                        },
-                    ),
+                        }),
                 ),
         )
         .child(widgets::note(
-            "Name the images folder.png, file.png, <extension>.png (pdf.png, rs.png) and \
+            format!(
+                "Name the images folder.png, file.png, <extension>.png (pdf.png, rs.png) and \
              applications, desktop, documents, downloads, pictures, music, movies, home or \
              computer for the sidebar. PNG, JPG, GIF, TIFF, BMP or WebP; square PNGs with \
-             transparency work best. Missing images keep the macOS icon.",
+             transparency work best. Missing images keep the {SYSTEM_ICON}."
+            ),
             &theme,
         ))
         .into_any_element();
     card(
         "Icon Pack",
-        Some("Replace macOS file icons with your own image set.".into()),
+        Some(format!("Replace the {SYSTEM_ICONS} with your own image set.").into()),
         vec![body],
         &theme,
     )

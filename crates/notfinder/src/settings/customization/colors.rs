@@ -154,8 +154,11 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
                 .px(px(16.))
                 .py(px(10.))
                 .child(widgets::note(
-                    "Match macOS appearance is on: these edits are replaced the next time \
-                     the appearance switches.",
+                    format!(
+                        "{} is on: these edits are replaced the next time the appearance \
+                         switches.",
+                        super::themes::MATCH_APPEARANCE
+                    ),
                     &theme,
                 ))
                 .into_any_element(),

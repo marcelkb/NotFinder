@@ -174,7 +174,7 @@ pub const ENTRIES: &[Entry] = &[
     custom("Theme", "Theme", "presets palette dark light"),
     custom(
         "Theme",
-        "Match macOS appearance",
+        super::customization::themes::MATCH_APPEARANCE,
         "dark mode light mode system follow",
     ),
     // Customization › Colors
@@ -308,7 +308,10 @@ mod tests {
 
     #[test]
     fn finds_by_related_words() {
-        assert_eq!(titles("dark mode"), ["Match macOS appearance"]);
+        assert_eq!(
+            titles("dark mode"),
+            [super::super::customization::themes::MATCH_APPEARANCE]
+        );
         assert!(titles("fps").contains(&"Frame rate meter"));
         assert_eq!(titles("confirm delete"), ["Ask before moving to Trash"]);
     }

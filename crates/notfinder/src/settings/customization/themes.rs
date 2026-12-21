@@ -6,6 +6,20 @@ use nf_theme::{presets, Theme};
 
 use super::super::widgets::{self, card, row, switch};
 use super::super::SettingsView;
+
+/// The switch's title, named after the system whose light and dark mode
+/// it follows.
+pub const MATCH_APPEARANCE: &str = if cfg!(target_os = "macos") {
+    "Match macOS appearance"
+} else {
+    "Match Windows appearance"
+};
+/// The system named in the switch's description.
+const SYSTEM: &str = if cfg!(target_os = "macos") {
+    "macOS"
+} else {
+    "Windows"
+};
 use crate::theme::{self as app_theme, to_hsla, ActiveTheme};
 
 fn preset_card(
@@ -73,12 +87,12 @@ pub fn render(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEl
     let custom = app_theme::customization(cx).clone();
     let matching = custom.match_appearance.clone();
     let description = format!(
-        "Follow macOS light and dark mode. Light mode: {} · Dark mode: {}. Clicking a \
+        "Follow {SYSTEM} light and dark mode. Light mode: {} · Dark mode: {}. Clicking a \
          preset assigns it to the mode that fits its brightness.",
         matching.light, matching.dark
     );
     let match_row = row(
-        "Match macOS appearance",
+        MATCH_APPEARANCE,
         description,
         switch("settings-match-appearance", matching.enabled, &theme)
             .on_click(move |_, _, cx| app_theme::set_match_appearance(!matching.enabled, cx)),

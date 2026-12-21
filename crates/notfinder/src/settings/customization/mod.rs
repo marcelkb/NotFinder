@@ -8,7 +8,7 @@
 mod colors;
 mod icons;
 mod menu;
-mod themes;
+pub(crate) mod themes;
 
 use gpui::{div, prelude::*, AnyElement, Context, Window};
 
