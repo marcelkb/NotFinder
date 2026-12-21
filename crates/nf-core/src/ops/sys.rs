@@ -418,6 +418,12 @@ impl Snapshot {
     }
 }
 
+/// True if macOS privacy protection (TCC) refused access: the system says
+/// `EPERM` there, where missing permissions say `EACCES`.
+pub fn blocked_by_privacy(err: &io::Error) -> bool {
+    err.raw_os_error() == Some(libc::EPERM)
+}
+
 /// The device of the volume that holds `path`.
 pub fn device_of(path: &Path) -> io::Result<u64> {
     Ok(std::fs::metadata(path)?.dev())
@@ -425,15 +431,16 @@ pub fn device_of(path: &Path) -> io::Result<u64> {
 
 /// A short reason for an error, as used in messages ("permission denied").
 pub fn reason(err: &io::Error) -> String {
-    match err.raw_os_error() {
-        Some(libc::EACCES) | Some(libc::EPERM) => "permission denied".into(),
-        Some(libc::EEXIST) => "an item with that name already exists".into(),
-        Some(libc::ENOENT) => "it no longer exists".into(),
-        Some(libc::ENOSPC) => "the disk is full".into(),
-        Some(libc::EROFS) => "the disk is read-only".into(),
-        Some(libc::ENAMETOOLONG) => "the name is too long".into(),
-        Some(libc::EBUSY) => "it is in use".into(),
-        _ if err.kind() == io::ErrorKind::Interrupted => "cancelled".into(),
+    use io::ErrorKind as K;
+    match err.kind() {
+        K::PermissionDenied => "permission denied".into(),
+        K::AlreadyExists => "an item with that name already exists".into(),
+        K::NotFound => "it no longer exists".into(),
+        K::StorageFull => "the disk is full".into(),
+        K::ReadOnlyFilesystem => "the disk is read-only".into(),
+        K::InvalidFilename => "the name is too long".into(),
+        K::ResourceBusy => "it is in use".into(),
+        K::Interrupted => "cancelled".into(),
         _ => {
             let text = err.to_string();
             // "Permission denied (os error 13)" → "Permission denied"

@@ -30,13 +30,13 @@ pub enum ListError {
 
 impl ListError {
     pub fn from_io(err: &io::Error) -> Self {
-        if err.raw_os_error() == Some(libc::EPERM) {
+        if crate::ops::sys::blocked_by_privacy(err) {
             return ListError::BlockedByPrivacy;
         }
         match err.kind() {
             io::ErrorKind::PermissionDenied => ListError::PermissionDenied,
             io::ErrorKind::NotFound => ListError::NotFound,
-            _ if err.raw_os_error() == Some(libc::ENOTDIR) => ListError::NotADirectory,
+            io::ErrorKind::NotADirectory => ListError::NotADirectory,
             _ => ListError::Other(err.to_string()),
         }
     }

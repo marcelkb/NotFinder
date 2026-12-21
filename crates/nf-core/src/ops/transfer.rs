@@ -293,7 +293,7 @@ fn publish(staging: &Path, dest: &Path, names: &[String]) -> io::Result<PathBuf>
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::from_raw_os_error(libc::EEXIST))
+    Err(io::ErrorKind::AlreadyExists.into())
 }
 
 fn remove_staging(staging: &Path) {
@@ -394,7 +394,7 @@ pub(crate) fn move_item(
                 return Ok((placed, Vec::new()));
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) if e.raw_os_error() == Some(libc::EXDEV) => {
+            Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
                 return move_across(source, meta, dest, name, policy, progress, cancel)
             }
             Err(e) => return Err(failure_at("move", source, &e)),
@@ -556,7 +556,7 @@ pub(crate) fn remove_sources(root: &Path, mut records: Vec<(PathBuf, Snapshot)>)
             }
             Err(e) => {
                 // A folder with a new child is kept quietly; others are errors.
-                if e.raw_os_error() != Some(libc::ENOTEMPTY) {
+                if e.kind() != io::ErrorKind::DirectoryNotEmpty {
                     errors.push(e);
                 }
                 keep(&mut kept, path);

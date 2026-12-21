@@ -29,6 +29,6 @@ impl Trash for FolderTrash {
                 Err(e) => return Err(e),
             }
         }
-        Err(io::Error::from_raw_os_error(libc::EEXIST))
+        Err(io::ErrorKind::AlreadyExists.into())
     }
 }

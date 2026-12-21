@@ -61,7 +61,7 @@ pub fn first_free<T>(
             other => return other,
         }
     }
-    Err(io::Error::from_raw_os_error(libc::EEXIST))
+    Err(io::ErrorKind::AlreadyExists.into())
 }
 
 /// Facts about the folder a creation failed in, for [`explain_failure`].
@@ -77,12 +77,12 @@ pub struct FolderFacts<'a> {
 
 /// Why New Folder / New File failed (spec 40 F03): what, where and why.
 pub fn explain_failure(kind: NewKind, folder: &FolderFacts, err: &io::Error) -> String {
-    let read_only = err.raw_os_error() == Some(libc::EROFS) || folder.read_only_volume;
+    let read_only = err.kind() == io::ErrorKind::ReadOnlyFilesystem || folder.read_only_volume;
     let why = if read_only && folder.is_boot_root {
         "macOS keeps the top level of the system disk read-only".to_string()
     } else if read_only {
         "the disk is read-only".to_string()
-    } else if matches!(err.raw_os_error(), Some(libc::EACCES) | Some(libc::EPERM)) {
+    } else if err.kind() == io::ErrorKind::PermissionDenied {
         "you don't have permission to write there".to_string()
     } else {
         let text = err.to_string();
@@ -185,15 +185,15 @@ mod tests {
             is_boot_root: false,
             read_only_volume: false,
         };
-        let rofs = io::Error::from_raw_os_error(libc::EROFS);
+        let rofs = io::Error::from(io::ErrorKind::ReadOnlyFilesystem);
         assert_eq!(
             explain_failure(NewKind::File, &stick, &rofs),
             "Couldn't create a new file in “STICK”: the disk is read-only."
         );
-        let denied = io::Error::from_raw_os_error(libc::EACCES);
+        let denied = io::Error::from(io::ErrorKind::PermissionDenied);
         assert!(explain_failure(NewKind::Folder, &stick, &denied)
             .ends_with("you don't have permission to write there."));
-        let other = io::Error::from_raw_os_error(libc::ENOSPC);
+        let other = io::Error::other("No space left on device");
         assert!(
             explain_failure(NewKind::Folder, &stick, &other).ends_with("No space left on device.")
         );
