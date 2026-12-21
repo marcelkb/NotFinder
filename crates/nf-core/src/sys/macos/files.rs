@@ -241,6 +241,10 @@ pub fn remove_entry(path: &Path, _meta: &std::fs::Metadata) -> io::Result<()> {
     std::fs::remove_file(path)
 }
 
+/// Nothing to do: Finder keeps no record next to a trashed item that
+/// would outlive it.
+pub fn forget_trash_record(_in_trash: &Path) {}
+
 /// The words for a locked item in failure texts.
 pub const LOCKED_REASON: &str = "it is locked";
 

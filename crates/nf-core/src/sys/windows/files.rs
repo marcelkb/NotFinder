@@ -209,6 +209,31 @@ pub fn remove_entry(path: &Path, meta: &Metadata) -> io::Result<()> {
     }
 }
 
+/// After `in_trash` (a `$R…` item in a `$Recycle.Bin` folder) was put
+/// back, remove its `$I…` record, or Explorer's Recycle Bin keeps
+/// showing an entry that is no longer there. Other paths are left alone.
+pub fn forget_trash_record(in_trash: &Path) {
+    let (Some(name), Some(folder)) = (in_trash.file_name(), in_trash.parent()) else {
+        return;
+    };
+    let in_bin = folder
+        .parent()
+        .and_then(Path::file_name)
+        .is_some_and(|bin| bin.eq_ignore_ascii_case("$Recycle.Bin"));
+    let Some(suffix) = name.to_str().and_then(|n| n.strip_prefix("$R")) else {
+        return;
+    };
+    if !in_bin {
+        return;
+    }
+    let record = folder.join(format!("$I{suffix}"));
+    match std::fs::remove_file(&record) {
+        Ok(()) => {}
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => log::warn!("can't remove {}: {e}", record.display()),
+    }
+}
+
 /// The words for a read-only item in failure texts.
 pub const LOCKED_REASON: &str = "it is read-only";
 

@@ -196,6 +196,27 @@ fn the_system_drive_is_listed_first() {
     assert_eq!(info.mount_point, volumes[0].path);
 }
 
+#[test]
+fn putting_back_from_the_bin_removes_its_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("$Recycle.Bin").join("S-1-5-21-1");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("$IAB12.txt"), "record").unwrap();
+    fs::write(folder.join("$IZZ99.txt"), "other record").unwrap();
+    let restored = folder.join("$RAB12.txt");
+    forget_trash_record(&restored);
+    assert!(!folder.join("$IAB12.txt").exists());
+    assert!(folder.join("$IZZ99.txt").exists());
+}
+
+#[test]
+fn records_outside_the_bin_are_left_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("$IAB12.txt"), "not a bin").unwrap();
+    forget_trash_record(&dir.path().join("$RAB12.txt"));
+    assert!(dir.path().join("$IAB12.txt").exists());
+}
+
 // ===== Coverage =====
 
 #[test]

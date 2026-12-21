@@ -93,7 +93,13 @@ pub fn reverse(
                 move_back(to, from, Some(*identity), progress, cancel, &mut r)
             }
             Step::Trashed { original, in_trash } => match in_trash {
-                Some(in_trash) => move_back(in_trash, original, None, progress, cancel, &mut r),
+                Some(in_trash) => {
+                    let done_before = r.done;
+                    move_back(in_trash, original, None, progress, cancel, &mut r);
+                    if r.done > done_before {
+                        sys::forget_trash_record(in_trash);
+                    }
+                }
                 None => {
                     r.moved += 1;
                     r.failures.push(format!(
