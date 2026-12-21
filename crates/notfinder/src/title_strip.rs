@@ -6,20 +6,34 @@
 //! the whole path and shows a "Copied" badge for 1.5 s. Double-clicking
 //! anywhere performs the system's title-bar action (zoom or minimise).
 //! Dragging the strip moves the window (handled by macOS).
+//!
+//! Elsewhere the system draws no title bar around a transparent one: the
+//! strip is the window's drag area and carries minimize, maximize and
+//! close at its right end, which the system handles as its own buttons
+//! (GPUI's window control areas).
 
 use std::time::{Duration, Instant};
 
 use gpui::{
     div, prelude::*, px, App, ClipboardItem, Global, IntoElement, ParentElement, Pixels,
-    SharedString, Styled, TextRun, Window,
+    SharedString, Styled, TextRun, Window, WindowControlArea,
 };
 
 use crate::pane::TabLocation;
 use crate::theme::ActiveTheme;
 
 pub const HEIGHT: Pixels = px(34.);
-/// Room kept clear on each side (the traffic lights on the left).
-const SIDE_PADDING: f32 = 80.0;
+/// Whether the strip draws the window's buttons (the system doesn't).
+const DRAWS_WINDOW_BUTTONS: bool = !cfg!(target_os = "macos");
+/// Width of one drawn window button.
+const BUTTON_WIDTH: f32 = 46.0;
+/// Room kept clear on each side: the traffic lights on the left on macOS,
+/// the three window buttons on the right elsewhere.
+const SIDE_PADDING: f32 = if DRAWS_WINDOW_BUTTONS {
+    3.0 * BUTTON_WIDTH
+} else {
+    80.0
+};
 /// Room for the "Copied" badge next to the path.
 const BADGE_ROOM: f32 = 64.0;
 const FONT_SIZE: Pixels = px(12.);
@@ -157,8 +171,10 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
             .text_size(px(11.))
             .child("Copied")
     });
+    let buttons = DRAWS_WINDOW_BUTTONS.then(|| window_buttons(window, cx));
     div()
         .id("title-strip")
+        .relative()
         .flex_none()
         .h(HEIGHT)
         .w_full()
@@ -175,8 +191,47 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
                 window.titlebar_double_click();
             }
         })
+        .when(DRAWS_WINDOW_BUTTONS, |d| {
+            d.window_control_area(WindowControlArea::Drag)
+        })
         .children(path)
         .children(badge)
+        .children(buttons)
+}
+
+/// Minimize, maximize (restore when maximized) and close, at the strip's
+/// right end. The system acts on them: they only need to be there.
+fn window_buttons(window: &Window, cx: &App) -> impl IntoElement {
+    let theme = cx.theme();
+    let maximize = if window.is_maximized() { "❐" } else { "□" };
+    let button = |id: &'static str, glyph: &'static str, area: WindowControlArea| {
+        let hover = if area == WindowControlArea::Close {
+            (gpui::rgb(0xC42B1C).into(), gpui::white())
+        } else {
+            (theme.hover, theme.text)
+        };
+        div()
+            .id(id)
+            .w(px(BUTTON_WIDTH))
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(theme.text_muted)
+            .hover(move |s| s.bg(hover.0).text_color(hover.1))
+            .window_control_area(area)
+            .child(glyph)
+    };
+    div()
+        .absolute()
+        .top_0()
+        .right_0()
+        .h_full()
+        .flex()
+        .flex_row()
+        .child(button("window-minimize", "—", WindowControlArea::Min))
+        .child(button("window-maximize", maximize, WindowControlArea::Max))
+        .child(button("window-close", "✕", WindowControlArea::Close))
 }
 
 #[cfg(test)]
