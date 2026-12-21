@@ -106,8 +106,9 @@ pub struct KeyAction {
     #[allow(dead_code)] // Settings › Keybinds groups rows by category
     pub category: Category,
     pub context: KeyContext,
-    /// A fixed extra key shown under the label, e.g. "Also ⌫".
-    pub hint: Option<&'static str>,
+    /// A fixed key that also runs the action (see `keymap::fixed`), shown
+    /// under the label as "Also ⌫" where this platform binds it.
+    pub also: Option<&'static str>,
     /// Creates the GPUI action.
     pub build: BuildAction,
     /// macOS preset defaults; the first one is the primary binding.
@@ -152,7 +153,7 @@ impl KeyAction {
             } else {
                 KeyContext::Browser
             },
-            hint: None,
+            also: None,
             build,
             mac: &[],
             windows: None,
@@ -185,9 +186,16 @@ impl KeyAction {
         self
     }
 
-    pub fn hint(mut self, hint: &'static str) -> Self {
-        self.hint = Some(hint);
+    pub fn also(mut self, keystroke: &'static str) -> Self {
+        self.also = Some(keystroke);
         self
+    }
+
+    /// "Also ⌫" under the label, if the `also` key is a fixed key here.
+    pub fn also_hint(&self) -> Option<String> {
+        self.also
+            .filter(|k| super::fixed::is_fixed(k))
+            .map(|k| format!("Also {}", super::keystroke::in_prose(k)))
     }
 
     /// The preset's default keystrokes.

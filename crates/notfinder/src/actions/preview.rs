@@ -38,7 +38,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<QuickLook>("preview.quicklook", "Quick Look", C)
             .only_if(|| crate::platform::CAPABILITIES.quick_look)
             .mac(&["secondary-y"])
-            .hint("Also ⇧Space"),
+            .also("shift-space"),
         // ⌥↑ is "Enclosing folder" in the Windows Explorer preset.
         KeyAction::new::<ScrollPreviewUp>("preview.scroll_up", "Scroll preview up", C)
             .mac(&["alt-up"])

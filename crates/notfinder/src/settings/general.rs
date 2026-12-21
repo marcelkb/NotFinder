@@ -215,8 +215,11 @@ fn explorer_card(cx: &App) -> AnyElement {
         toggle_row(
             "settings-confirm-trash",
             "Ask before moving to Trash",
-            "Move to Trash asks first, from the keyboard, the menus and the context menu. \
-             Off: items go to the Trash at once (⌘Z puts them back).",
+            format!(
+                "Move to Trash asks first, from the keyboard, the menus and the context menu. \
+                 Off: items go to the Trash at once ({} puts them back).",
+                crate::keymap::keystroke::in_prose("secondary-z")
+            ),
             p.confirm_trash,
             |p, v| p.explorer.confirm_trash = v,
             cx,
@@ -304,7 +307,10 @@ fn palette_card(cx: &App) -> AnyElement {
         toggle_row(
             "settings-palette-history",
             "Command palette history",
-            "⌘P keeps its own query history; ↑ and ↓ cycle through previous searches.",
+            format!(
+                "{} keeps its own query history; ↑ and ↓ cycle through previous searches.",
+                crate::keymap::keystroke::in_prose("secondary-p")
+            ),
             p.history,
             |p, on| p.palette.history = on,
             cx,
@@ -314,7 +320,13 @@ fn palette_card(cx: &App) -> AnyElement {
     ];
     card(
         "Command Palette",
-        Some("The ⌘P search and actions.".into()),
+        Some(
+            format!(
+                "The {} search and actions.",
+                crate::keymap::keystroke::in_prose("secondary-p")
+            )
+            .into(),
+        ),
         rows,
         theme,
     )
@@ -419,7 +431,10 @@ fn palette_preview(opacity: u32, cx: &App) -> impl IntoElement {
                         .gap(px(12.))
                         .text_size(px(9.))
                         .text_color(theme.text_dim)
-                        .child("↩ Open")
+                        .child(format!(
+                            "{} Open",
+                            crate::keymap::keystroke::in_prose("enter")
+                        ))
                         .child("esc Close"),
                 ),
         )

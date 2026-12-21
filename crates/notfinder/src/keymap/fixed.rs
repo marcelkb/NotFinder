@@ -94,6 +94,13 @@ pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
     keys
 }
 
+/// Whether `keystroke` is one of this platform's fixed keys.
+pub fn is_fixed(keystroke: &str) -> bool {
+    fixed_bindings(false)
+        .iter()
+        .any(|k| k.keystroke == keystroke)
+}
+
 /// ⌘H hides the app, ⌘M minimizes, ⌘{ ⌘} switch tabs like Safari; in
 /// text, ⌥ moves by word and ⌘ to the line's ends.
 fn macos_habits() -> Vec<FixedKey> {
@@ -130,6 +137,21 @@ fn windows_habits() -> Vec<FixedKey> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn also_hints_name_only_this_platforms_fixed_keys() {
+        let registry = crate::actions::registry();
+        let hint = |id: &str| registry.iter().find(|a| a.id == id).unwrap().also_hint();
+        let backspace = crate::keymap::keystroke::in_prose("backspace");
+        assert_eq!(hint("nav.parent"), Some(format!("Also {backspace}")));
+        // ⌘⇧] / ⌘⇧[ switch tabs on macOS only.
+        assert_eq!(hint("tab.next").is_some(), cfg!(target_os = "macos"));
+        for action in &registry {
+            if let Some(key) = action.also {
+                assert_eq!(action.also_hint().is_some(), is_fixed(key), "{}", action.id);
+            }
+        }
+    }
 
     fn enter_in_listing(return_opens: bool) -> &'static str {
         fixed_bindings(return_opens)

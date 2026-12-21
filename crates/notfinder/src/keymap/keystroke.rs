@@ -148,6 +148,25 @@ pub fn display(keystroke: &str) -> String {
     display_on(keystroke, Secondary::HERE)
 }
 
+/// A keystroke inside a sentence ("⌫ clears it", "Also ⇧Space"): as
+/// [`display`], except that macOS text spells out the keys whose symbols
+/// are hard to read on their own: "Space", "Esc" and "fn⌫" (forward delete
+/// on a laptop keyboard).
+pub fn in_prose(keystroke: &str) -> String {
+    in_prose_on(keystroke, Secondary::HERE)
+}
+
+fn in_prose_on(keystroke: &str, secondary: Secondary) -> String {
+    let shown = display_on(keystroke, secondary);
+    match secondary {
+        Secondary::Cmd => shown
+            .replace('␣', "Space")
+            .replace('⎋', "Esc")
+            .replace('⌦', "fn⌫"),
+        Secondary::Ctrl => shown,
+    }
+}
+
 /// Display a keystroke as it is shown where `secondary-` means
 /// `secondary`: with Cmd, macOS symbols (⌘⇧N); with Ctrl, Windows-style
 /// words (Ctrl+Shift+N).
@@ -312,6 +331,16 @@ mod tests {
         assert_eq!(win("delete"), "Del");
         assert_eq!(win("f6"), "F6");
         assert_eq!(win("cmd-e"), "Win+E");
+    }
+
+    #[test]
+    fn prose_spells_out_hard_symbols_on_macos() {
+        let mac = |k| in_prose_on(k, Secondary::Cmd);
+        assert_eq!(mac("shift-space"), "⇧Space");
+        assert_eq!(mac("escape"), "Esc");
+        assert_eq!(mac("delete"), "fn⌫");
+        assert_eq!(mac("secondary-p"), "⌘P");
+        assert_eq!(in_prose_on("shift-space", Secondary::Ctrl), "Shift+Space");
     }
 
     #[test]

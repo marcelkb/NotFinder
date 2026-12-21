@@ -111,7 +111,14 @@ fn action_row(
     let conflicts = conflicts.filter(|_| !recording);
     let id = action.id;
     let (chip_text, chip_color): (SharedString, _) = if recording {
-        ("Press keys… (⌫ clear, esc cancel)".into(), theme.text)
+        (
+            format!(
+                "Press keys… ({} clear, esc cancel)",
+                crate::keymap::keystroke::in_prose("backspace")
+            )
+            .into(),
+            theme.text,
+        )
     } else if keys.is_empty() {
         ("Unbound".into(), theme.text_dim)
     } else {
@@ -165,7 +172,7 @@ fn action_row(
                 .flex_col()
                 .gap(px(1.))
                 .child(div().text_color(theme.text).child(action.label))
-                .children(action.hint.map(|hint| {
+                .children(action.also_hint().map(|hint| {
                     div()
                         .text_size(px(11.))
                         .text_color(theme.text_dim)
@@ -205,7 +212,10 @@ pub fn render(
     let mut blocks = vec![
         widgets::page_header(
             "Keybinds",
-            "Click a shortcut, then press the keys. ⌫ clears it, Esc cancels.",
+            format!(
+                "Click a shortcut, then press the keys. {} clears it, Esc cancels.",
+                crate::keymap::keystroke::in_prose("backspace")
+            ),
             &theme,
         )
         .into_any_element(),
@@ -299,7 +309,7 @@ mod tests {
             },
             ConflictWith::Fixed {
                 keystroke: "enter".into(),
-                description: "↩ (rename / open)",
+                description: "↩ (rename / open)".into(),
             },
         ]);
         assert_eq!(

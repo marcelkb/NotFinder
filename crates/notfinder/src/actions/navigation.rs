@@ -46,7 +46,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<GoToParent>("nav.parent", "Enclosing folder", C)
             .mac(&["secondary-up"])
             .windows(&["alt-up"])
-            .hint("Also ⌫"),
+            .also("backspace"),
         KeyAction::new::<GoBack>("nav.back", "Back", C)
             .mac(&["secondary-["])
             .windows(&["backspace", "alt-left"]),

@@ -98,10 +98,10 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<CloseTab>("tab.close", "Close tab", C).mac(&["secondary-w"]),
         KeyAction::new::<NextTab>("tab.next", "Next tab", C)
             .mac(&["ctrl-tab"])
-            .hint("Also ⌘⇧]"),
+            .also("cmd-}"),
         KeyAction::new::<PreviousTab>("tab.prev", "Previous tab", C)
             .mac(&["ctrl-shift-tab"])
-            .hint("Also ⌘⇧["),
+            .also("cmd-{"),
         // Windows keeps Alt+Tab for switching apps; F6 moves between the
         // parts of an Explorer window.
         KeyAction::new::<SwitchPane>("pane.switch", "Switch split pane", C)

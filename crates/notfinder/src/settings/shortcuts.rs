@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use crate::actions::help;
+use crate::keymap::keystroke::{in_prose, Secondary};
 use crate::keymap::registry::KeyContext;
 use crate::keymap::store::KeymapFile;
 use crate::keymap::{self, keystroke, KeyAction, KeymapGlobal};
@@ -48,24 +49,37 @@ pub fn lines(registry: &[KeyAction], file: &KeymapFile, return_opens_items: bool
     } else {
         "Rename"
     };
+    let shift = match Secondary::HERE {
+        Secondary::Cmd => "⇧",
+        Secondary::Ctrl => "Shift",
+    };
     let fixed = [
-        ("Move the selection", "↑ ↓ ← →"),
-        ("Extend the selection", "⇧ + arrows"),
-        ("First / last item", "Home / End"),
-        ("Page up / down", "PgUp / PgDn"),
-        ("Show / hide the preview", "Space"),
-        ("System Quick Look", "⇧Space"),
-        (enter, "↩"),
-        ("Enclosing folder", "⌫"),
-        ("Move to Trash", "fn ⌫"),
-        ("Clear the selection", "Esc"),
-        ("Filter this folder", "type any letter"),
-        ("Palette actions for a result", "⌘K in the palette"),
+        ("Move the selection", "↑ ↓ ← →".to_string()),
+        ("Extend the selection", format!("{shift} + arrows")),
+        ("First / last item", "Home / End".to_string()),
+        ("Page up / down", "PgUp / PgDn".to_string()),
+        ("Show / hide the preview", in_prose("space")),
+        ("System Quick Look", in_prose("shift-space")),
+        (enter, in_prose("enter")),
+        ("Enclosing folder", in_prose("backspace")),
+        ("Move to Trash", in_prose("delete")),
+        ("Clear the selection", in_prose("escape")),
+        ("Filter this folder", "type any letter".to_string()),
+        (
+            "Palette actions for a result",
+            format!("{} in the palette", in_prose("secondary-k")),
+        ),
     ];
-    out.extend(fixed.iter().map(|(label, keys)| Line {
-        label: label.to_string(),
-        keys: keys.to_string(),
-    }));
+    let quick_look = crate::platform::CAPABILITIES.quick_look;
+    out.extend(
+        fixed
+            .into_iter()
+            .filter(|(label, _)| quick_look || *label != "System Quick Look")
+            .map(|(label, keys)| Line {
+                label: label.to_string(),
+                keys,
+            }),
+    );
     out.sort_by_key(|l| l.label.to_lowercase());
     out
 }
@@ -263,8 +277,12 @@ mod tests {
         let registry = crate::actions::registry();
         let file = KeymapFile::default();
         let all = lines(&registry, &file, false);
-        assert!(all.iter().any(|l| l.label == "New tab" && l.keys == "⌘T"));
-        assert!(all.iter().any(|l| l.label == "Rename" && l.keys == "↩"));
+        assert!(all
+            .iter()
+            .any(|l| l.label == "New tab" && l.keys == keystroke::display("secondary-t")));
+        assert!(all
+            .iter()
+            .any(|l| l.label == "Rename" && l.keys == in_prose("enter")));
         assert!(all
             .iter()
             .any(|l| l.label == "Keyboard shortcuts" && l.keys == "F1"));
@@ -278,7 +296,7 @@ mod tests {
         let opens = lines(&registry, &file, true);
         assert!(opens
             .iter()
-            .any(|l| l.label == "Open the selection" && l.keys == "↩"));
+            .any(|l| l.label == "Open the selection" && l.keys == in_prose("enter")));
     }
 
     #[test]
@@ -289,7 +307,7 @@ mod tests {
         assert!(tabs.iter().all(|l| {
             l.label.to_lowercase().contains("tab") || l.keys.to_lowercase().contains("tab")
         }));
-        let by_key = filter(&all, "⌘T");
+        let by_key = filter(&all, &keystroke::display("secondary-t"));
         assert!(by_key.iter().any(|l| l.label == "New tab"));
         assert_eq!(filter(&all, "").len(), all.len());
     }

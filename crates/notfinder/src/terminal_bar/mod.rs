@@ -312,12 +312,10 @@ impl Render for TerminalBar {
                     .child(div().flex_none().text_color(theme.accent).child(prompt))
                     .child(self.input.clone())
                     .when(self.running.is_some(), |d| {
-                        d.child(
-                            div()
-                                .flex_none()
-                                .text_color(theme.text_dim)
-                                .child("running… ⌃C stops"),
-                        )
+                        d.child(div().flex_none().text_color(theme.text_dim).child(format!(
+                            "running… {} stops",
+                            crate::keymap::keystroke::in_prose("ctrl-c")
+                        )))
                     }),
             )
     }

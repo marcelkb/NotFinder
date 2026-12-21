@@ -81,7 +81,8 @@ impl Page {
     fn glyph(self) -> &'static str {
         match self {
             Page::General => "⚙",
-            Page::Keybinds => "⌘",
+            Page::Keybinds if cfg!(target_os = "macos") => "⌘",
+            Page::Keybinds => "⌨",
             Page::Customization => "◐",
         }
     }

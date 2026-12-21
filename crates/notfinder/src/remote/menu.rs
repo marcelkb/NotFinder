@@ -63,7 +63,7 @@ pub fn item_menu(facts: &Facts) -> Vec<MenuEntry> {
         item("Download to Downloads", RemoteOp::Download, facts).into(),
         MenuEntry::Separator,
         item(count(n, "Copy", "Copy {n} Items"), RemoteOp::Copy, facts)
-            .hint("⌘C")
+            .hint(crate::keymap::keystroke::display("secondary-c"))
             .into(),
         item(
             count(n, "Copy Path", "Copy Paths"),
@@ -105,7 +105,7 @@ pub fn item_menu(facts: &Facts) -> Vec<MenuEntry> {
         out.push(
             item(delete, RemoteOp::Delete, facts)
                 .destructive()
-                .hint("⌘⌫")
+                .hint(crate::keymap::keystroke::display("secondary-backspace"))
                 .into(),
         );
         out.push(MenuEntry::Separator);

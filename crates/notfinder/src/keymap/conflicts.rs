@@ -1,5 +1,6 @@
 //! Conflict detection for the Keybinds page (spec 35 §7). Pure.
 
+use super::keystroke::in_prose;
 use std::collections::BTreeMap;
 
 use super::registry::KeyContext;
@@ -28,26 +29,26 @@ pub enum ConflictWith {
     /// A fixed browser key, described like "Space (preview)".
     Fixed {
         keystroke: String,
-        description: &'static str,
+        description: String,
     },
 }
 
-/// Fixed browser keys (spec 35 §4) with their descriptions.
+/// Fixed browser keys (spec 35 §4) with what they do.
 pub const FIXED_BROWSER_KEYS: &[(&str, &str)] = &[
-    ("space", "Space (preview)"),
-    ("shift-space", "⇧Space (Quick Look)"),
-    ("enter", "↩ (rename / open)"),
-    ("backspace", "⌫ (enclosing folder)"),
-    ("delete", "fn⌫ (Move to Trash)"),
-    ("escape", "Esc (clear selection)"),
-    ("up", "↑ (move selection)"),
-    ("down", "↓ (move selection)"),
-    ("left", "← (move selection)"),
-    ("right", "→ (move selection)"),
-    ("home", "Home (first item)"),
-    ("end", "End (last item)"),
-    ("pageup", "PgUp (page up)"),
-    ("pagedown", "PgDn (page down)"),
+    ("space", "preview"),
+    ("shift-space", "Quick Look"),
+    ("enter", "rename / open"),
+    ("backspace", "enclosing folder"),
+    ("delete", "Move to Trash"),
+    ("escape", "clear selection"),
+    ("up", "move selection"),
+    ("down", "move selection"),
+    ("left", "move selection"),
+    ("right", "move selection"),
+    ("home", "first item"),
+    ("end", "last item"),
+    ("pageup", "page up"),
+    ("pagedown", "page down"),
 ];
 
 /// For every action involved in a conflict, what it conflicts with.
@@ -71,12 +72,12 @@ pub fn find_conflicts(
                 }
             }
             if a.context == KeyContext::Browser && !a.from_preset.contains(key) {
-                if let Some((_, description)) = fixed.iter().find(|(k, _)| k == key) {
+                if let Some((_, purpose)) = fixed.iter().find(|(k, _)| k == key) {
                     out.entry(a.id.to_string())
                         .or_default()
                         .push(ConflictWith::Fixed {
                             keystroke: key.clone(),
-                            description,
+                            description: format!("{} ({purpose})", in_prose(key)),
                         });
                 }
             }
@@ -134,7 +135,7 @@ mod tests {
             conflicts["file.info"],
             vec![ConflictWith::Fixed {
                 keystroke: "space".into(),
-                description: "Space (preview)"
+                description: format!("{} (preview)", in_prose("space"))
             }]
         );
     }

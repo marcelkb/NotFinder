@@ -143,7 +143,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<Compress>("file.compress", "Compress", c),
         KeyAction::new::<MoveToTrash>("file.trash", "Move to Trash", c)
             .mac(&["secondary-backspace"])
-            .hint("Also ⌦ (forward delete, fn⌫)"),
+            .also("delete"),
         KeyAction::new::<DeleteImmediately>("file.delete_now", "Delete immediately…", c)
             .mac(&["alt-secondary-backspace"]),
         KeyAction::new::<EmptyTrash>("file.empty_trash", "Empty Trash…", c)
