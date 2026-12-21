@@ -222,7 +222,11 @@ mod tests {
         let mut names: Vec<String> = job
             .hits()
             .iter()
-            .map(|p| p.strip_prefix(&root).unwrap().display().to_string())
+            // "/" on every platform, so the expectations read the same.
+            .map(|p| {
+                let relative = p.strip_prefix(&root).unwrap();
+                relative.to_string_lossy().replace('\\', "/")
+            })
             .collect();
         names.sort();
         names
