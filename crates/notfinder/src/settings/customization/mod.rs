@@ -19,7 +19,18 @@ use crate::theme::ActiveTheme;
 
 pub use colors::on_hex_key;
 
-pub const SECTIONS: &[&str] = &["Theme", "Colors", "Menu", "App Icon", "Icon Pack"];
+const SECTIONS: &[&str] = &["Theme", "Colors", "Menu", "App Icon", "Icon Pack"];
+/// Without App Icon, where the platform can't change the app's icon.
+const SECTIONS_WITHOUT_APP_ICON: &[&str] = &["Theme", "Colors", "Menu", "Icon Pack"];
+
+/// The page's sections, in the order [`render`] draws their cards.
+pub fn sections() -> &'static [&'static str] {
+    if crate::platform::CAPABILITIES.app_icon {
+        SECTIONS
+    } else {
+        SECTIONS_WITHOUT_APP_ICON
+    }
+}
 
 pub fn render(
     view: &mut SettingsView,
@@ -27,7 +38,10 @@ pub fn render(
     cx: &mut Context<SettingsView>,
 ) -> Vec<AnyElement> {
     let theme = cx.theme().clone();
-    vec![
+    let app_icon = crate::platform::CAPABILITIES
+        .app_icon
+        .then(|| icons::render_app_icon(view, window, cx));
+    let mut blocks = vec![
         widgets::page_header(
             "Customization",
             "Make NotFinder yours: palette, menus, app icon.",
@@ -37,7 +51,9 @@ pub fn render(
         themes::render(view, cx),
         colors::render(view, cx),
         menu::render(view, cx),
-        icons::render_app_icon(view, window, cx),
+    ];
+    blocks.extend(app_icon);
+    blocks.extend([
         icons::render_icon_pack(view, cx),
         div()
             .flex()
@@ -54,7 +70,8 @@ pub fn render(
                 })),
             )
             .into_any_element(),
-    ]
+    ]);
+    blocks
 }
 
 /// The hex field for `target`, showing the typed digits while it is being

@@ -92,7 +92,7 @@ impl Page {
         match self {
             Page::General => general::SECTIONS,
             Page::Keybinds => &[],
-            Page::Customization => customization::SECTIONS,
+            Page::Customization => customization::sections(),
         }
     }
 }
@@ -251,8 +251,8 @@ impl SettingsView {
     fn open_result(&mut self, entry: &search::Entry, window: &mut Window, cx: &mut Context<Self>) {
         self.clear_search(cx);
         self.show_page(entry.page, cx);
-        if !entry.page.sections().is_empty() {
-            self.show_section(entry.section, cx);
+        if let Some(index) = entry.section_index() {
+            self.show_section(index, cx);
         }
         window.focus(&self.focus_handle);
     }

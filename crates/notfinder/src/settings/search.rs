@@ -13,144 +13,189 @@ use super::widgets::{card, page_header};
 use super::{Page, SettingsView};
 use crate::theme::ActiveTheme;
 
-/// One searchable setting: its page, the section index on that page (as in
-/// `Page::sections`), its title, and extra words it is found by.
+/// One searchable setting: its page, the name of its section on that page
+/// (as in `Page::sections`; "" on a page without sections), its title,
+/// extra words it is found by, and whether this platform shows it.
 pub struct Entry {
     pub page: Page,
-    pub section: usize,
+    pub section: &'static str,
     pub title: &'static str,
     pub keywords: &'static str,
+    pub offered: fn() -> bool,
 }
 
-const fn general(section: usize, title: &'static str, keywords: &'static str) -> Entry {
+impl Entry {
+    /// Offer the entry only where `offered` says the setting is shown.
+    const fn only_if(mut self, offered: fn() -> bool) -> Entry {
+        self.offered = offered;
+        self
+    }
+
+    /// The section's position on its page, if the page shows it here.
+    pub fn section_index(&self) -> Option<usize> {
+        self.page.sections().iter().position(|s| *s == self.section)
+    }
+
+    /// Whether the setting is shown on this platform.
+    fn is_shown(&self) -> bool {
+        let section_shown = self.page.sections().is_empty() || self.section_index().is_some();
+        section_shown && (self.offered)()
+    }
+}
+
+const fn general(section: &'static str, title: &'static str, keywords: &'static str) -> Entry {
     Entry {
         page: Page::General,
         section,
         title,
         keywords,
+        offered: || true,
     }
 }
 
-const fn custom(section: usize, title: &'static str, keywords: &'static str) -> Entry {
+const fn custom(section: &'static str, title: &'static str, keywords: &'static str) -> Entry {
     Entry {
         page: Page::Customization,
         section,
         title,
         keywords,
+        offered: || true,
     }
 }
 
 pub const ENTRIES: &[Entry] = &[
     // General › Explorer
-    general(0, "Open Settings in a tab", "window preferences"),
+    general("Explorer", "Open Settings in a tab", "window preferences"),
     general(
-        0,
+        "Explorer",
         "Show \"..\" (up one level)",
         "parent row dot dot list view",
     ),
     general(
-        0,
+        "Explorer",
         "Text size",
         "font bigger larger smaller names list column sidebar tabs",
     ),
-    general(0, "Double-click to open folders", "single click finder"),
-    general(0, "Return opens items", "enter rename f2 keyboard"),
     general(
-        0,
+        "Explorer",
+        "Double-click to open folders",
+        "single click finder",
+    ),
+    general("Explorer", "Return opens items", "enter rename f2 keyboard"),
+    general(
+        "Explorer",
         "Open folders in NotFinder",
         "default app folder handler finder open .",
-    ),
-    general(0, "Filter button", "pill search slash"),
+    )
+    .only_if(|| crate::platform::CAPABILITIES.default_folder_handler),
+    general("Explorer", "Filter button", "pill search slash"),
     general(
-        0,
+        "Explorer",
         "Ask before moving to Trash",
         "confirm confirmation delete dialog",
     ),
-    general(0, "Terminal mode", "command bar shell"),
-    general(0, "Terminal history", "scrollback output commands"),
+    general("Explorer", "Terminal mode", "command bar shell"),
+    general("Explorer", "Terminal history", "scrollback output commands"),
     // General › Inspector
-    general(1, "Preview", "space quick look inspector panel"),
-    general(1, "Preview page controls", "pdf pages zoom"),
+    general("Inspector", "Preview", "space quick look inspector panel"),
+    general("Inspector", "Preview page controls", "pdf pages zoom"),
     general(
-        1,
+        "Inspector",
         "Information",
         "details kind size dates dimensions signature",
     ),
     // General › Command Palette
-    general(2, "Search window opacity", "palette transparency"),
-    general(2, "Command palette history", "recent searches"),
+    general(
+        "Command Palette",
+        "Search window opacity",
+        "palette transparency",
+    ),
+    general(
+        "Command Palette",
+        "Command palette history",
+        "recent searches",
+    ),
     // General › Sidebar
     general(
-        3,
+        "Sidebar",
         "Explorer folder tree",
         "windows navigation tree this mac",
     ),
-    general(3, "Sidebar groups", "custom groups collections"),
-    general(3, "Waterfall folder tree", "subfolders tree"),
-    general(3, "Recent folders", "recents history"),
+    general("Sidebar", "Sidebar groups", "custom groups collections"),
+    general("Sidebar", "Waterfall folder tree", "subfolders tree"),
+    general("Sidebar", "Recent folders", "recents history"),
     general(
-        3,
+        "Sidebar",
         "Show Recents in Favorites",
         "recent files opened spotlight",
     ),
     general(
-        3,
+        "Sidebar",
         "Show Trash in Favorites",
         "deleted files bin empty recycle",
     ),
     // One switch per default Favorite. Their titles are built at run time
     // ("Show <Name> in Favorites"), so they are listed by the folder's
     // standard name; a test checks them against `DEFAULT_FAVORITES`.
-    general(3, "Show Home in Favorites", "home folder user"),
-    general(3, "Show Applications in Favorites", "apps"),
-    general(3, "Show Desktop in Favorites", ""),
-    general(3, "Show Documents in Favorites", ""),
-    general(3, "Show Downloads in Favorites", ""),
-    general(3, "Show Pictures in Favorites", "photos images"),
-    general(3, "Show Music in Favorites", "songs audio"),
-    general(3, "Show Movies in Favorites", "videos films"),
+    general("Sidebar", "Show Home in Favorites", "home folder user"),
+    general("Sidebar", "Show Applications in Favorites", "apps").only_if(|| {
+        nf_core::places::StandardPlace::Applications
+            .path()
+            .is_some()
+    }),
+    general("Sidebar", "Show Desktop in Favorites", ""),
+    general("Sidebar", "Show Documents in Favorites", ""),
+    general("Sidebar", "Show Downloads in Favorites", ""),
+    general("Sidebar", "Show Pictures in Favorites", "photos images"),
+    general("Sidebar", "Show Music in Favorites", "songs audio"),
+    general("Sidebar", "Show Movies in Favorites", "videos films"),
     // General › Connections
     general(
-        4,
+        "Connections",
         "Use my ~/.ssh configuration",
         "sftp ssh keys agent server remote",
     ),
     // General › Script Actions
-    general(5, "Run script actions", "scripts shell right-click menu"),
-    general(5, "Scripts folder", "scripts location"),
+    general(
+        "Script Actions",
+        "Run script actions",
+        "scripts shell right-click menu",
+    ),
+    general("Script Actions", "Scripts folder", "scripts location"),
     // General › Software Update
     general(
-        6,
+        "Software Update",
         "Software Update",
         "updates version check install relaunch github",
     ),
     // General › Developer
-    general(7, "Frame rate meter", "fps performance"),
+    general("Developer", "Frame rate meter", "fps performance"),
     // Customization › Theme
-    custom(0, "Theme", "presets palette dark light"),
+    custom("Theme", "Theme", "presets palette dark light"),
     custom(
-        0,
+        "Theme",
         "Match macOS appearance",
         "dark mode light mode system follow",
     ),
     // Customization › Colors
-    custom(1, "Background", "color colour window file list"),
-    custom(1, "Text", "color colour letters"),
-    custom(1, "Mouseover", "color colour hover highlight"),
+    custom("Colors", "Background", "color colour window file list"),
+    custom("Colors", "Text", "color colour letters"),
+    custom("Colors", "Mouseover", "color colour hover highlight"),
     // Customization › Menu
-    custom(2, "Menu color", "colour background pop-up menu"),
-    custom(2, "Letter color", "colour menu text"),
-    custom(2, "Opacity", "menu transparency"),
-    custom(2, "Text size", "menu font size"),
+    custom("Menu", "Menu color", "colour background pop-up menu"),
+    custom("Menu", "Letter color", "colour menu text"),
+    custom("Menu", "Opacity", "menu transparency"),
+    custom("Menu", "Text size", "menu font size"),
     // Customization › App Icon, Icon Pack
-    custom(3, "App Icon", "dock icon"),
-    custom(4, "Icon Pack", "file icons images folder"),
+    custom("App Icon", "App Icon", "dock icon"),
+    custom("Icon Pack", "Icon Pack", "file icons images folder"),
     // Keybinds (no sections)
     Entry {
         page: Page::Keybinds,
-        section: 0,
+        section: "",
         title: "Keybinds",
         keywords: "shortcuts keys keyboard rebind preset macos windows explorer",
+        offered: || true,
     },
 ];
 
@@ -164,6 +209,7 @@ pub fn search(query: &str) -> Vec<&'static Entry> {
     }
     let mut hits: Vec<(bool, &Entry)> = ENTRIES
         .iter()
+        .filter(|e| e.is_shown())
         .filter(|e| {
             let haystack = format!(
                 "{} {} {} {}",
@@ -185,12 +231,7 @@ pub fn search(query: &str) -> Vec<&'static Entry> {
 }
 
 fn section_name(entry: &Entry) -> &'static str {
-    entry
-        .page
-        .sections()
-        .get(entry.section)
-        .copied()
-        .unwrap_or("")
+    entry.section
 }
 
 /// Where a result lives: "General › Explorer", or just "Keybinds".
@@ -290,6 +331,15 @@ mod tests {
     }
 
     #[test]
+    fn settings_the_platform_lacks_are_not_offered() {
+        assert!(general("Explorer", "Shown", "").is_shown());
+        assert!(!general("Explorer", "Lacking", "")
+            .only_if(|| false)
+            .is_shown());
+        assert!(!custom("No such section", "Elsewhere", "").is_shown());
+    }
+
+    #[test]
     fn empty_query_finds_nothing() {
         assert!(search("").is_empty());
         assert!(search("   ").is_empty());
@@ -313,8 +363,8 @@ mod tests {
         for e in ENTRIES {
             let sections = e.page.sections();
             assert!(
-                sections.is_empty() && e.section == 0 || e.section < sections.len(),
-                "{} points at section {}",
+                sections.is_empty() && e.section.is_empty() || sections.contains(&e.section),
+                "{} points at section {:?}",
                 e.title,
                 e.section
             );

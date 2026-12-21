@@ -147,19 +147,24 @@ fn explorer_card(cx: &App) -> AnyElement {
     let theme = cx.theme();
     let folder_on = folder.and_then(|f| f.is_default).unwrap_or(false);
     let folder_busy = folder.is_none_or(|f| f.busy);
-    let folder_row = row_with_note(
-        "Open folders in NotFinder",
-        "Makes NotFinder the default app for folders, so `open .` in Terminal and folders \
+    // Only where NotFinder can become the system's app for folders.
+    let folder_row = crate::platform::CAPABILITIES
+        .default_folder_handler
+        .then(|| {
+            row_with_note(
+                "Open folders in NotFinder",
+                "Makes NotFinder the default app for folders, so `open .` in Terminal and folders \
          opened from other apps show up here. Finder keeps working; turning it off hands \
          folders back to Finder.",
-        folder.and_then(|f| f.warning.clone()),
-        switch("settings-folder-app", folder_on, theme)
-            .when(folder_busy, |d| d.opacity(0.5))
-            .on_click(|_, _, cx| FolderApp::toggle(cx)),
-        theme,
-    )
-    .into_any_element();
-    let rows = vec![
+                folder.and_then(|f| f.warning.clone()),
+                switch("settings-folder-app", folder_on, theme)
+                    .when(folder_busy, |d| d.opacity(0.5))
+                    .on_click(|_, _, cx| FolderApp::toggle(cx)),
+                theme,
+            )
+            .into_any_element()
+        });
+    let mut rows = vec![
         toggle_row(
             "settings-open-in-tab",
             "Open Settings in a tab",
@@ -195,7 +200,9 @@ fn explorer_card(cx: &App) -> AnyElement {
             |p, v| p.explorer.return_opens_items = v,
             cx,
         ),
-        folder_row,
+    ];
+    rows.extend(folder_row);
+    rows.extend([
         toggle_row(
             "settings-filter-button",
             "Filter button",
@@ -230,7 +237,7 @@ fn explorer_card(cx: &App) -> AnyElement {
             |p, v| p.terminal.history = v,
             cx,
         ),
-    ];
+    ]);
     card(
         "Explorer",
         Some("Navigation and the file list."),
