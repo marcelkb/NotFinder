@@ -49,6 +49,6 @@ mod tests {
         assert_eq!(file.overrides["tab.new"].as_deref(), Some("cmd-t"));
         assert_eq!(file.overrides["nav.refresh"], None);
         let empty: KeymapFile = serde_json::from_str("{}").unwrap();
-        assert_eq!(empty.preset, Preset::Macos);
+        assert_eq!(empty.preset, Preset::default());
     }
 }

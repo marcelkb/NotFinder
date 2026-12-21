@@ -33,11 +33,11 @@ pub fn key_actions() -> Vec<KeyAction> {
     use Category::Preview as C;
     vec![
         KeyAction::new::<GetInfo>("file.info", "Get Info", Category::FileOperations)
-            .mac(&["cmd-i"])
-            .windows(&["alt-enter", "cmd-i"]),
+            .mac(&["secondary-i"])
+            .windows(&["alt-enter", "secondary-i"]),
         KeyAction::new::<QuickLook>("preview.quicklook", "Quick Look", C)
             .only_if(|| crate::platform::CAPABILITIES.quick_look)
-            .mac(&["cmd-y"])
+            .mac(&["secondary-y"])
             .hint("Also ⇧Space"),
         // ⌥↑ is "Enclosing folder" in the Windows Explorer preset.
         KeyAction::new::<ScrollPreviewUp>("preview.scroll_up", "Scroll preview up", C)
@@ -46,9 +46,11 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<ScrollPreviewDown>("preview.scroll_down", "Scroll preview down", C)
             .mac(&["alt-down"])
             .windows(&[]),
-        KeyAction::new::<ZoomPreviewIn>("preview.zoom_in", "Zoom preview in", C).mac(&["cmd-="]),
-        KeyAction::new::<ZoomPreviewOut>("preview.zoom_out", "Zoom preview out", C).mac(&["cmd--"]),
+        KeyAction::new::<ZoomPreviewIn>("preview.zoom_in", "Zoom preview in", C)
+            .mac(&["secondary-="]),
+        KeyAction::new::<ZoomPreviewOut>("preview.zoom_out", "Zoom preview out", C)
+            .mac(&["secondary--"]),
         KeyAction::new::<ZoomPreviewFit>("preview.zoom_fit", "Zoom preview to fit", C)
-            .mac(&["cmd-0"]),
+            .mac(&["secondary-0"]),
     ]
 }

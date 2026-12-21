@@ -4,9 +4,34 @@
 //! `cmd-ctrl-alt-shift-fn-` followed by the key as GPUI reports it. Shifted
 //! punctuation arrives as the shifted character without `shift` (⇧⌘. is
 //! `cmd->`), so bindings are stored that way.
+//!
+//! Default bindings are written with `secondary-`, the platform's command
+//! key: ⌘ on macOS, Ctrl elsewhere (GPUI's meaning). Normalizing resolves
+//! it, so canonical strings only ever hold `cmd` or `ctrl`.
+
+/// What `secondary-` stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Secondary {
+    Cmd,
+    Ctrl,
+}
+
+impl Secondary {
+    /// This platform's: ⌘ on macOS, Ctrl elsewhere.
+    pub const HERE: Secondary = if cfg!(target_os = "macos") {
+        Secondary::Cmd
+    } else {
+        Secondary::Ctrl
+    };
+}
 
 /// Normalize a keystroke string, or `None` if it isn't one.
 pub fn normalize(source: &str) -> Option<String> {
+    normalize_on(source, Secondary::HERE)
+}
+
+/// Normalize a keystroke string with `secondary-` standing for `secondary`.
+pub fn normalize_on(source: &str, secondary: Secondary) -> Option<String> {
     let source = source.trim();
     if source.is_empty() || source.contains(char::is_whitespace) {
         return None;
@@ -23,7 +48,11 @@ pub fn normalize(source: &str) -> Option<String> {
         };
         let (part, tail) = (&rest[..i], &rest[i + 1..]);
         match part.to_ascii_lowercase().as_str() {
-            "cmd" | "super" | "win" | "secondary" | "platform" => cmd = true,
+            "cmd" | "super" | "win" => cmd = true,
+            "secondary" | "platform" => match secondary {
+                Secondary::Cmd => cmd = true,
+                Secondary::Ctrl => ctrl = true,
+            },
             "ctrl" | "control" => ctrl = true,
             "alt" | "option" | "opt" => alt = true,
             "shift" => shift = true,
@@ -167,6 +196,22 @@ mod tests {
         assert_eq!(normalize("cmd-N").as_deref(), Some("cmd-shift-n"));
         assert_eq!(normalize("Return").as_deref(), Some("enter"));
         assert_eq!(normalize("cmd->").as_deref(), Some("cmd->"));
+    }
+
+    #[test]
+    fn secondary_is_the_platforms_command_key() {
+        assert_eq!(
+            normalize_on("secondary-shift-n", Secondary::Cmd).as_deref(),
+            Some("cmd-shift-n")
+        );
+        assert_eq!(
+            normalize_on("alt-secondary-l", Secondary::Ctrl).as_deref(),
+            Some("ctrl-alt-l")
+        );
+        assert_eq!(
+            normalize_on("cmd-q", Secondary::Ctrl).as_deref(),
+            Some("cmd-q")
+        );
     }
 
     #[test]

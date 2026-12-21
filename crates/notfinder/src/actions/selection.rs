@@ -35,5 +35,5 @@ actions!(
 
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::SelectionAndClipboard as C;
-    vec![KeyAction::new::<SelectAll>("sel.all", "Select all", C).mac(&["cmd-a"])]
+    vec![KeyAction::new::<SelectAll>("sel.all", "Select all", C).mac(&["secondary-a"])]
 }

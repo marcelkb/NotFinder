@@ -41,35 +41,38 @@ pub fn key_actions() -> Vec<KeyAction> {
     use Category::Navigation as C;
     vec![
         KeyAction::new::<Open>("nav.open", "Open", C)
-            .mac(&["cmd-down"])
-            .windows(&["enter", "cmd-down"]),
+            .mac(&["secondary-down"])
+            .windows(&["enter", "secondary-down"]),
         KeyAction::new::<GoToParent>("nav.parent", "Enclosing folder", C)
-            .mac(&["cmd-up"])
+            .mac(&["secondary-up"])
             .windows(&["alt-up"])
             .hint("Also ⌫"),
         KeyAction::new::<GoBack>("nav.back", "Back", C)
-            .mac(&["cmd-["])
+            .mac(&["secondary-["])
             .windows(&["backspace", "alt-left"]),
         KeyAction::new::<GoForward>("nav.forward", "Forward", C)
-            .mac(&["cmd-]"])
+            .mac(&["secondary-]"])
             .windows(&["alt-right"]),
         KeyAction::new::<GoToFolder>("nav.goto", "Go to folder…", C)
-            .mac(&["cmd-shift-g", "cmd-l"])
-            .windows(&["cmd-l", "cmd-shift-g"]),
-        KeyAction::new::<GoHome>("nav.home", "Go to Home", C).mac(&["cmd-shift-h"]),
-        KeyAction::new::<GoDesktop>("nav.desktop", "Go to Desktop", C).mac(&["cmd-shift-d"]),
-        KeyAction::new::<GoDownloads>("nav.downloads", "Go to Downloads", C).mac(&["alt-cmd-l"]),
-        KeyAction::new::<GoDocuments>("nav.documents", "Go to Documents", C).mac(&["cmd-shift-o"]),
+            .mac(&["secondary-shift-g", "secondary-l"])
+            .windows(&["secondary-l", "secondary-shift-g"]),
+        KeyAction::new::<GoHome>("nav.home", "Go to Home", C).mac(&["secondary-shift-h"]),
+        KeyAction::new::<GoDesktop>("nav.desktop", "Go to Desktop", C).mac(&["secondary-shift-d"]),
+        KeyAction::new::<GoDownloads>("nav.downloads", "Go to Downloads", C)
+            .mac(&["alt-secondary-l"]),
+        KeyAction::new::<GoDocuments>("nav.documents", "Go to Documents", C)
+            .mac(&["secondary-shift-o"]),
         KeyAction::new::<GoApplications>("nav.applications", "Go to Applications", C)
-            .mac(&["cmd-shift-a"])
+            .mac(&["secondary-shift-a"])
             .only_if(|| StandardPlace::Applications.path().is_some()),
-        KeyAction::new::<GoComputer>("nav.computer", "Go to Computer", C).mac(&["cmd-shift-c"]),
-        KeyAction::new::<GoRecents>("nav.recents", "Go to Recents", C).mac(&["cmd-shift-f"]),
+        KeyAction::new::<GoComputer>("nav.computer", "Go to Computer", C)
+            .mac(&["secondary-shift-c"]),
+        KeyAction::new::<GoRecents>("nav.recents", "Go to Recents", C).mac(&["secondary-shift-f"]),
         KeyAction::new::<GoTrash>("nav.trash", "Go to Trash", C),
         KeyAction::new::<GoDiskUsage>("nav.disk_usage", "Go to Disk Usage", C),
         KeyAction::new::<GoDuplicates>("nav.duplicates", "Find Duplicates", C),
         KeyAction::new::<Refresh>("nav.refresh", "Refresh", C)
-            .mac(&["cmd-r"])
+            .mac(&["secondary-r"])
             .windows(&["f5"]),
     ]
 }

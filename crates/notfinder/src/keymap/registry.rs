@@ -11,13 +11,25 @@ use serde::{Deserialize, Serialize};
 pub type BuildAction = fn() -> Box<dyn Action>;
 
 /// Keymap presets.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Preset {
-    #[default]
     #[serde(alias = "mac_os")]
     Macos,
     WindowsExplorer,
+}
+
+/// The platform's own habits: macOS on macOS, Windows Explorer elsewhere.
+/// The macOS preset relies on ⌃ and ⌘ being two keys (⌃1 selects a tab,
+/// ⌘1 picks a view), which they aren't where the command key is Ctrl.
+impl Default for Preset {
+    fn default() -> Self {
+        if cfg!(target_os = "macos") {
+            Preset::Macos
+        } else {
+            Preset::WindowsExplorer
+        }
+    }
 }
 
 #[allow(dead_code)] // Settings › Keybinds lists the presets

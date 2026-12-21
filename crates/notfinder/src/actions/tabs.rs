@@ -94,8 +94,8 @@ macro_rules! activate {
 pub fn key_actions() -> Vec<KeyAction> {
     use Category::TabsAndPanes as C;
     vec![
-        KeyAction::new::<NewTab>("tab.new", "New tab", C).mac(&["cmd-t"]),
-        KeyAction::new::<CloseTab>("tab.close", "Close tab", C).mac(&["cmd-w"]),
+        KeyAction::new::<NewTab>("tab.new", "New tab", C).mac(&["secondary-t"]),
+        KeyAction::new::<CloseTab>("tab.close", "Close tab", C).mac(&["secondary-w"]),
         KeyAction::new::<NextTab>("tab.next", "Next tab", C)
             .mac(&["ctrl-tab"])
             .hint("Also ⌘⇧]"),
@@ -105,7 +105,7 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<SwitchPane>("pane.switch", "Switch split pane", C).mac(&["alt-tab"]),
         KeyAction::new::<SplitRight>("pane.split", "Split: move tab to the right pane", C),
         KeyAction::new::<OpenFolderInNewTab>("tab.open_folder", "Open folder in new tab", C)
-            .mac(&["cmd-enter"]),
+            .mac(&["secondary-enter"]),
         KeyAction::with_builder("tab.select_1", "Select tab 1", C, activate!(0)).mac(&["ctrl-1"]),
         KeyAction::with_builder("tab.select_2", "Select tab 2", C, activate!(1)).mac(&["ctrl-2"]),
         KeyAction::with_builder("tab.select_3", "Select tab 3", C, activate!(2)).mac(&["ctrl-3"]),

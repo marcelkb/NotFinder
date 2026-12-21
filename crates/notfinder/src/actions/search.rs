@@ -75,21 +75,21 @@ pub fn key_actions() -> Vec<KeyAction> {
     use Category::PaletteEditing as E;
     vec![
         KeyAction::new::<TogglePalette>("palette.toggle", "Command palette", C)
-            .mac(&["cmd-p"])
+            .mac(&["secondary-p"])
             .also_in("TerminalBar"),
         KeyAction::new::<Search>("palette.search", "Search (opens / closes the palette)", C)
-            .mac(&["cmd-f"])
-            .windows(&["cmd-f", "f3"])
+            .mac(&["secondary-f"])
+            .windows(&["secondary-f", "f3"])
             .also_in("TerminalBar"),
-        KeyAction::new::<FindFiles>("find.files", "Find Files…", C).mac(&["cmd-alt-f"]),
+        KeyAction::new::<FindFiles>("find.files", "Find Files…", C).mac(&["secondary-alt-f"]),
         KeyAction::new::<OpenFilter>("filter.open", "Filter current folder", C).mac(&["/"]),
         KeyAction::new::<ToggleFlatView>("filter.flat", "Flat view on / off", C),
         KeyAction::new::<CursorStart>("palette.cursor_start", "Palette: cursor to start", E)
-            .mac(&["cmd-left"]),
+            .mac(&["secondary-left"]),
         KeyAction::new::<CursorEnd>("palette.cursor_end", "Palette: cursor to end", E)
-            .mac(&["cmd-right"]),
+            .mac(&["secondary-right"]),
         KeyAction::new::<SelectAllQuery>("palette.select_all", "Palette: select all", E)
-            .mac(&["cmd-a"]),
+            .mac(&["secondary-a"]),
         KeyAction::new::<DeleteToStart>("palette.delete_to_start", "Palette: delete to start", E)
             .mac(&["ctrl-u"]),
         KeyAction::new::<HistoryPrevious>("palette.history_prev", "Palette: previous history", E)

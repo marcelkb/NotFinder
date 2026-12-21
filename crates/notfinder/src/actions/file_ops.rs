@@ -120,19 +120,19 @@ pub fn key_actions() -> Vec<KeyAction> {
     let clip = Category::SelectionAndClipboard;
     let c = Category::FileOperations;
     vec![
-        KeyAction::new::<CopyFiles>("clip.copy_files", "Copy files", clip).mac(&["cmd-c"]),
+        KeyAction::new::<CopyFiles>("clip.copy_files", "Copy files", clip).mac(&["secondary-c"]),
         KeyAction::new::<CutFiles>("clip.cut_files", "Cut files (paste moves them)", clip)
-            .mac(&["cmd-x"]),
-        KeyAction::new::<PasteFiles>("clip.paste", "Paste files", clip).mac(&["cmd-v"]),
+            .mac(&["secondary-x"]),
+        KeyAction::new::<PasteFiles>("clip.paste", "Paste files", clip).mac(&["secondary-v"]),
         KeyAction::new::<MovePastedFilesHere>("clip.paste_move", "Move pasted files here", clip)
-            .mac(&["alt-cmd-v"]),
+            .mac(&["alt-secondary-v"]),
         KeyAction::new::<CopyPath>("clip.copy_path", "Copy path", clip),
         KeyAction::new::<NewFile>("file.new_file", "New file", c),
-        KeyAction::new::<NewFolder>("file.new_folder", "New folder", c).mac(&["cmd-shift-n"]),
+        KeyAction::new::<NewFolder>("file.new_folder", "New folder", c).mac(&["secondary-shift-n"]),
         KeyAction::new::<Rename>("file.rename", "Rename", c).mac(&["f2"]),
         KeyAction::new::<BatchRename>("file.batch_rename", "Rename selected items…", c)
-            .mac(&["cmd-shift-r"]),
-        KeyAction::new::<Duplicate>("file.duplicate", "Duplicate", c).mac(&["cmd-d"]),
+            .mac(&["secondary-shift-r"]),
+        KeyAction::new::<Duplicate>("file.duplicate", "Duplicate", c).mac(&["secondary-d"]),
         KeyAction::new::<MakeAlias>("file.alias", "Make alias", c)
             .only_if(|| crate::platform::CAPABILITIES.aliases),
         KeyAction::new::<MakeSymlink>(
@@ -142,17 +142,17 @@ pub fn key_actions() -> Vec<KeyAction> {
         ),
         KeyAction::new::<Compress>("file.compress", "Compress", c),
         KeyAction::new::<MoveToTrash>("file.trash", "Move to Trash", c)
-            .mac(&["cmd-backspace"])
+            .mac(&["secondary-backspace"])
             .hint("Also ⌦ (forward delete, fn⌫)"),
         KeyAction::new::<DeleteImmediately>("file.delete_now", "Delete immediately…", c)
-            .mac(&["alt-cmd-backspace"]),
+            .mac(&["alt-secondary-backspace"]),
         KeyAction::new::<EmptyTrash>("file.empty_trash", "Empty Trash…", c)
-            .mac(&["cmd-shift-backspace"]),
-        KeyAction::new::<Undo>("file.undo", "Undo last file operation", c).mac(&["cmd-z"]),
-        KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["cmd-shift-z"]),
+            .mac(&["secondary-shift-backspace"]),
+        KeyAction::new::<Undo>("file.undo", "Undo last file operation", c).mac(&["secondary-z"]),
+        KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["secondary-shift-z"]),
         KeyAction::new::<RevealInFinder>("file.reveal", "Reveal in Finder", c),
         KeyAction::new::<Share>("file.share", "Share…", c)
-            .mac(&["cmd-shift-s"])
+            .mac(&["secondary-shift-s"])
             .only_if(|| crate::platform::CAPABILITIES.share),
         KeyAction::new::<ShowContextMenu>("file.context_menu", "Show the context menu", c)
             .mac(&["shift-f10"]),

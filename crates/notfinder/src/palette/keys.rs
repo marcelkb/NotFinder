@@ -25,14 +25,14 @@ pub fn fixed_keys() -> Vec<FixedKey> {
     vec![
         key("up", Box::new(SelectPreviousResult)),
         key("down", Box::new(SelectNextResult)),
-        key("cmd-k", Box::new(ToggleActions)),
-        key("cmd-enter", Box::new(ShowInFolder)),
+        key("secondary-k", Box::new(ToggleActions)),
+        key("secondary-enter", Box::new(ShowInFolder)),
         key("shift-enter", Box::new(AllResults)),
     ]
 }
 
 /// Keys that work on the ⌘K panel; any other key closes it first.
-const PANEL_KEYS: &[&str] = &["up", "down", "enter", "escape", "cmd-k"];
+const PANEL_KEYS: &[&str] = &["up", "down", "enter", "escape", "secondary-k"];
 
 /// Is `keystroke` bound to the palette toggle or Search? Those close the
 /// palette even while its text field has the keyboard (spec 40 F17).
@@ -69,7 +69,10 @@ pub(super) fn intercept(palette: WeakEntity<Palette>, cx: &mut Context<Palette>)
             palette.update(cx, |_, cx| cx.emit(DismissEvent));
             return;
         }
-        if !PANEL_KEYS.contains(&keystroke.as_str()) {
+        let panel_key = PANEL_KEYS
+            .iter()
+            .any(|k| crate::keymap::keystroke::normalize(k).as_deref() == Some(keystroke.as_str()));
+        if !panel_key {
             palette.update(cx, |p, cx| {
                 if p.actions_open {
                     p.actions_open = false;

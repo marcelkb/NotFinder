@@ -2,6 +2,8 @@
 //! the rebindable actions, so a user binding on the same key wins.
 //!
 //! Add a fixed key for your area by adding a line to [`fixed_bindings`].
+//! `secondary-` is ⌘ on macOS and Ctrl elsewhere; macOS-only habits are in
+//! [`macos_habits`], Windows' in [`windows_habits`].
 
 use gpui::Action;
 
@@ -36,14 +38,8 @@ pub const TEXT: Option<&str> = Some("TextInput");
 pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
     let mut keys = vec![
         // App level (always).
-        key("cmd-q", None, app::Quit),
-        key("cmd-,", None, app::OpenSettings),
-        key("cmd-h", None, app::Hide),
-        key("alt-cmd-h", None, app::HideOthers),
-        key("cmd-m", None, app::Minimize),
-        // Safari/Finder-style tab switching, in addition to ⌃⇥ / ⌃⇧⇥.
-        key("cmd-}", BROWSER, tabs::NextTab),
-        key("cmd-{", BROWSER, tabs::PreviousTab),
+        key("secondary-q", None, app::Quit),
+        key("secondary-,", None, app::OpenSettings),
         // The file list.
         key("up", LISTING, selection::SelectPrevious),
         key("down", LISTING, selection::SelectNext),
@@ -75,23 +71,20 @@ pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
         key("right", TEXT, input::Right),
         key("shift-left", TEXT, input::SelectLeft),
         key("shift-right", TEXT, input::SelectRight),
-        key("alt-left", TEXT, input::WordLeft),
-        key("alt-right", TEXT, input::WordRight),
-        key("alt-shift-left", TEXT, input::SelectWordLeft),
-        key("alt-shift-right", TEXT, input::SelectWordRight),
-        key("cmd-left", TEXT, input::Home),
-        key("cmd-right", TEXT, input::End),
         key("home", TEXT, input::Home),
         key("end", TEXT, input::End),
-        key("cmd-shift-left", TEXT, input::SelectHome),
-        key("cmd-shift-right", TEXT, input::SelectEnd),
-        key("cmd-a", TEXT, input::SelectAll),
-        key("cmd-c", TEXT, input::Copy),
-        key("cmd-x", TEXT, input::Cut),
-        key("cmd-v", TEXT, input::Paste),
+        key("secondary-a", TEXT, input::SelectAll),
+        key("secondary-c", TEXT, input::Copy),
+        key("secondary-x", TEXT, input::Cut),
+        key("secondary-v", TEXT, input::Paste),
         key("enter", TEXT, input::Submit),
         key("escape", TEXT, input::Cancel),
     ]);
+    if cfg!(target_os = "macos") {
+        keys.extend(macos_habits());
+    } else {
+        keys.extend(windows_habits());
+    }
     keys.extend(crate::palette::fixed_keys());
     if return_opens {
         keys.push(key("enter", LISTING, navigation::Open));
@@ -99,6 +92,39 @@ pub fn fixed_bindings(return_opens: bool) -> Vec<FixedKey> {
         keys.push(key("enter", LISTING, crate::actions::file_ops::Rename));
     }
     keys
+}
+
+/// ⌘H hides the app, ⌘M minimizes, ⌘{ ⌘} switch tabs like Safari; in
+/// text, ⌥ moves by word and ⌘ to the line's ends.
+fn macos_habits() -> Vec<FixedKey> {
+    vec![
+        key("cmd-h", None, app::Hide),
+        key("alt-cmd-h", None, app::HideOthers),
+        key("cmd-m", None, app::Minimize),
+        key("cmd-}", BROWSER, tabs::NextTab),
+        key("cmd-{", BROWSER, tabs::PreviousTab),
+        key("alt-left", TEXT, input::WordLeft),
+        key("alt-right", TEXT, input::WordRight),
+        key("alt-shift-left", TEXT, input::SelectWordLeft),
+        key("alt-shift-right", TEXT, input::SelectWordRight),
+        key("cmd-left", TEXT, input::Home),
+        key("cmd-right", TEXT, input::End),
+        key("cmd-shift-left", TEXT, input::SelectHome),
+        key("cmd-shift-right", TEXT, input::SelectEnd),
+    ]
+}
+
+/// In text, Ctrl moves by word and Shift+Home / Shift+End select to the
+/// line's ends.
+fn windows_habits() -> Vec<FixedKey> {
+    vec![
+        key("ctrl-left", TEXT, input::WordLeft),
+        key("ctrl-right", TEXT, input::WordRight),
+        key("ctrl-shift-left", TEXT, input::SelectWordLeft),
+        key("ctrl-shift-right", TEXT, input::SelectWordRight),
+        key("shift-home", TEXT, input::SelectHome),
+        key("shift-end", TEXT, input::SelectEnd),
+    ]
 }
 
 #[cfg(test)]
@@ -111,6 +137,21 @@ mod tests {
             .find(|k| k.keystroke == "enter" && k.context == LISTING)
             .map(|k| k.action.name())
             .expect("↩ is bound in the listing")
+    }
+
+    #[test]
+    fn every_fixed_key_parses() {
+        let all = fixed_bindings(false)
+            .into_iter()
+            .chain(macos_habits())
+            .chain(windows_habits());
+        for fixed in all {
+            assert!(
+                gpui::Keystroke::parse(fixed.keystroke).is_ok(),
+                "{:?}",
+                fixed.keystroke
+            );
+        }
     }
 
     #[test]

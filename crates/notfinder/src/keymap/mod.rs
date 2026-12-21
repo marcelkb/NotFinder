@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use gpui::{App, DummyKeyboardMapper, Global, KeyBinding, KeyBindingContextPredicate};
 
+use keystroke::Secondary;
 pub use registry::{Category, KeyAction, Preset};
 use store::KeymapFile;
 
@@ -32,27 +33,38 @@ impl Global for KeymapGlobal {}
 
 /// The keystrokes currently bound to `action` (canonical form).
 pub fn effective(action: &KeyAction, file: &KeymapFile) -> Vec<String> {
+    effective_on(action, file, Secondary::HERE)
+}
+
+fn effective_on(action: &KeyAction, file: &KeymapFile, secondary: Secondary) -> Vec<String> {
     match file.overrides.get(action.id) {
-        Some(Some(key)) => keystroke::normalize(key).into_iter().collect(),
-        Some(None) => Vec::new(),
-        None => action
-            .defaults(file.preset)
-            .iter()
-            .filter_map(|k| keystroke::normalize(k))
+        Some(Some(key)) => keystroke::normalize_on(key, secondary)
+            .into_iter()
             .collect(),
+        Some(None) => Vec::new(),
+        None => defaults_on(action, file.preset, secondary),
     }
+}
+
+fn defaults_on(action: &KeyAction, preset: Preset, secondary: Secondary) -> Vec<String> {
+    action
+        .defaults(preset)
+        .iter()
+        .filter_map(|k| keystroke::normalize_on(k, secondary))
+        .collect()
 }
 
 /// Conflicts for the current bindings (spec 35 §7).
 #[allow(dead_code)] // shown by Settings › Keybinds
 pub fn current_conflicts(cx: &App) -> BTreeMap<String, Vec<conflicts::ConflictWith>> {
     let global = cx.global::<KeymapGlobal>();
-    find_conflicts(&global.registry, &global.file)
+    find_conflicts(&global.registry, &global.file, Secondary::HERE)
 }
 
 fn find_conflicts(
     registry: &[KeyAction],
     file: &KeymapFile,
+    secondary: Secondary,
 ) -> BTreeMap<String, Vec<conflicts::ConflictWith>> {
     let bound: Vec<_> = registry
         .iter()
@@ -60,12 +72,8 @@ fn find_conflicts(
             id: a.id,
             label: a.label,
             context: a.context,
-            keystrokes: effective(a, file),
-            from_preset: a
-                .defaults(file.preset)
-                .iter()
-                .filter_map(|k| keystroke::normalize(k))
-                .collect(),
+            keystrokes: effective_on(a, file, secondary),
+            from_preset: defaults_on(a, file.preset, secondary),
         })
         .collect();
     conflicts::find_conflicts(&bound, conflicts::FIXED_BROWSER_KEYS)
@@ -235,19 +243,38 @@ mod tests {
     }
 
     #[test]
-    fn presets_are_conflict_free() {
+    fn presets_are_conflict_free_on_every_platform() {
         let registry = crate::actions::registry();
-        for preset in Preset::ALL {
+        // Every preset on macOS; Windows Explorer's also where the
+        // command key is Ctrl (the default there).
+        let combinations = [
+            (Preset::Macos, Secondary::Cmd),
+            (Preset::WindowsExplorer, Secondary::Cmd),
+            (Preset::WindowsExplorer, Secondary::Ctrl),
+        ];
+        for (preset, secondary) in combinations {
             let file = KeymapFile {
                 preset,
                 ..Default::default()
             };
-            let conflicts = find_conflicts(&registry, &file);
+            let conflicts = find_conflicts(&registry, &file, secondary);
             assert!(
                 conflicts.is_empty(),
-                "{preset:?} preset has conflicts: {conflicts:?}"
+                "{preset:?} preset with {secondary:?} has conflicts: {conflicts:?}"
             );
         }
+    }
+
+    #[test]
+    fn default_command_keys_are_ctrl_off_macos() {
+        let registry = crate::actions::registry();
+        let new_tab = registry.iter().find(|a| a.id == "tab.new").unwrap();
+        let file = KeymapFile {
+            preset: Preset::WindowsExplorer,
+            ..Default::default()
+        };
+        assert_eq!(effective_on(new_tab, &file, Secondary::Cmd), ["cmd-t"]);
+        assert_eq!(effective_on(new_tab, &file, Secondary::Ctrl), ["ctrl-t"]);
     }
 
     #[test]
