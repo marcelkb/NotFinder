@@ -13,6 +13,7 @@
 //! Choosing an item closes the menu, then dispatches the item's action to
 //! the element that had focus before the menu opened.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
@@ -53,9 +54,59 @@ pub struct ContextMenu {
     /// A pending flyout switch (target row) after the grace period.
     switch: Option<(usize, Task<()>)>,
     on_dismiss: Option<OnDismiss>,
+    /// Set when the menu belongs to a drawn menu bar.
+    bar: Option<BarLink>,
+    /// Where the shortcut hints are looked up: the element that had focus
+    /// before the menu opened. The menu's own focus is in a text context,
+    /// where many shortcuts don't apply.
+    hints_for: Option<FocusHandle>,
 }
 
 type OnDismiss = Box<dyn FnOnce(&mut App)>;
+
+/// How a menu of the menu bar was opened: from the keyboard, its first
+/// item is highlighted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenedBy {
+    Mouse,
+    Keyboard,
+}
+
+/// Opens the menu bar's menu at an index, replacing this one.
+pub type OpenBarMenu = Rc<dyn Fn(usize, OpenedBy, &mut Window, &mut App)>;
+
+/// The menu bar a menu belongs to (spec 35 §10, off macOS): pointing at
+/// another title switches to its menu, and ← → at the top level move to the
+/// neighbouring menus.
+pub struct BarLink {
+    /// Each title's left and right edge, in window coordinates.
+    pub titles: Vec<(f32, f32)>,
+    /// Height of the strip holding the titles.
+    pub height: f32,
+    /// Index of this menu's title.
+    pub current: usize,
+    pub open: OpenBarMenu,
+}
+
+impl BarLink {
+    /// The title under `position`, if it is not this menu's own.
+    fn other_title_at(&self, position: Point<Pixels>) -> Option<usize> {
+        let (x, y) = (f32::from(position.x), f32::from(position.y));
+        if y < 0. || y >= self.height {
+            return None;
+        }
+        self.titles
+            .iter()
+            .position(|&(left, right)| x >= left && x < right)
+            .filter(|&ix| ix != self.current)
+    }
+
+    fn open_neighbour(&self, delta: isize, window: &mut Window, cx: &mut App) {
+        let len = self.titles.len() as isize;
+        let ix = (self.current as isize + delta).rem_euclid(len) as usize;
+        (self.open)(ix, OpenedBy::Keyboard, window, cx);
+    }
+}
 
 impl EventEmitter<DismissEvent> for ContextMenu {}
 
@@ -190,7 +241,29 @@ impl ContextMenu {
             in_sub: false,
             switch: None,
             on_dismiss: None,
+            bar: None,
+            hints_for: None,
         }
+    }
+
+    /// Show the shortcuts that apply where `focus` is (the element that had
+    /// focus before the menu opened).
+    pub fn hints_for(mut self, focus: Option<FocusHandle>) -> Self {
+        self.hints_for = focus;
+        self
+    }
+
+    /// Make this a menu of the drawn menu bar.
+    pub fn in_bar(mut self, bar: BarLink) -> Self {
+        self.bar = Some(bar);
+        self
+    }
+
+    /// Start with the first selectable row highlighted (opened by keyboard).
+    pub fn highlight_first(mut self) -> Self {
+        let flags: Vec<bool> = self.entries.iter().map(selectable).collect();
+        self.root_hover = step(&flags, None, 1);
+        self
     }
 
     /// Run `f` when the menu closes (chosen, Esc, or a click outside).
@@ -340,37 +413,55 @@ impl ContextMenu {
         }
     }
 
-    fn on_right(&mut self, cx: &mut Context<Self>) {
-        if self.in_sub {
-            return;
-        }
-        if let Some(ix) = self.root_hover {
-            if let Some(MenuEntry::Submenu { entries, .. }) = self.entries.get(ix) {
-                let flags: Vec<bool> = entries.iter().map(selectable).collect();
+    fn on_right(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let submenu = self.root_hover.and_then(|ix| match self.entries.get(ix) {
+            Some(MenuEntry::Submenu { entries, .. }) if !self.in_sub => {
+                Some((ix, entries.iter().map(selectable).collect::<Vec<bool>>()))
+            }
+            _ => None,
+        });
+        match (submenu, &self.bar) {
+            (Some((ix, flags)), _) => {
                 self.open(ix);
                 self.sub_hover = step(&flags, None, 1);
                 self.in_sub = true;
                 cx.notify();
             }
+            (None, Some(bar)) => bar.open_neighbour(1, window, cx),
+            (None, None) => {}
         }
     }
 
-    fn on_left(&mut self, cx: &mut Context<Self>) {
+    fn on_left(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open_sub.is_some() {
             self.open_sub = None;
             self.sub_hover = None;
             self.in_sub = false;
             cx.notify();
+        } else if let Some(bar) = &self.bar {
+            bar.open_neighbour(-1, window, cx);
+        }
+    }
+
+    fn on_pointer_move(&mut self, position: Point<Pixels>, window: &mut Window, cx: &mut App) {
+        if let Some(bar) = &self.bar {
+            if let Some(ix) = bar.other_title_at(position) {
+                (bar.open)(ix, OpenedBy::Mouse, window, cx);
+            }
         }
     }
 }
 
 /// Text and hint of a row, measured for the panel width.
-fn hint_for(item: &MenuItem, window: &Window) -> Option<SharedString> {
+fn hint_for(item: &MenuItem, focus: Option<&FocusHandle>, window: &Window) -> Option<SharedString> {
     if let Some(hint) = &item.hint {
         return Some(hint.clone());
     }
-    let binding = window.highest_precedence_binding_for_action(item.action.as_ref())?;
+    let action = item.action.as_ref();
+    let binding = match focus {
+        Some(focus) => window.highest_precedence_binding_for_action_in(action, focus),
+        None => window.highest_precedence_binding_for_action(action),
+    }?;
     let keys: Vec<String> = binding
         .keystrokes()
         .iter()
@@ -379,7 +470,7 @@ fn hint_for(item: &MenuItem, window: &Window) -> Option<SharedString> {
     (!keys.is_empty()).then(|| keys.join(" ").into())
 }
 
-fn text_width(text: &str, font: f32, window: &Window) -> f32 {
+pub fn text_width(text: &str, font: f32, window: &Window) -> f32 {
     if text.is_empty() {
         return 0.;
     }
@@ -393,12 +484,17 @@ fn text_width(text: &str, font: f32, window: &Window) -> f32 {
     f32::from(line.width)
 }
 
-fn panel_width(entries: &[MenuEntry], font: f32, window: &Window) -> f32 {
+fn panel_width(
+    entries: &[MenuEntry],
+    font: f32,
+    focus: Option<&FocusHandle>,
+    window: &Window,
+) -> f32 {
     let widest = entries
         .iter()
         .map(|entry| match entry {
             MenuEntry::Item(item) => {
-                let hint = hint_for(item, window)
+                let hint = hint_for(item, focus, window)
                     .map(|h| HINT_GAP + text_width(&h, font, window))
                     .unwrap_or(0.);
                 text_width(&item.label, font, window) + hint
@@ -474,7 +570,7 @@ impl ContextMenu {
                         item.destructive,
                         item.dot,
                         item.icon.clone(),
-                        hint_for(item, window),
+                        hint_for(item, self.hints_for.as_ref(), window),
                     ),
                     MenuEntry::Submenu { label, .. } => (
                         label.clone(),
@@ -598,7 +694,8 @@ impl Render for ContextMenu {
         let look = Look::new(cx);
         let viewport = window.viewport_size();
         let bounds = (f32::from(viewport.width), f32::from(viewport.height));
-        let root_width = panel_width(&self.entries, look.font, window);
+        let focus = self.hints_for.as_ref();
+        let root_width = panel_width(&self.entries, look.font, focus, window);
         let root_size = (root_width, panel_height(&self.entries, look.row));
         let root = clamp_origin(
             (f32::from(self.at.x), f32::from(self.at.y)),
@@ -607,7 +704,7 @@ impl Render for ContextMenu {
         );
         let flyout = self.open_sub.and_then(|ix| {
             let entries = self.sub_entries()?;
-            let width = panel_width(entries, look.font, window);
+            let width = panel_width(entries, look.font, focus, window);
             let top = root.1 + row_tops(&self.entries, look.row)[ix];
             let size = (width, panel_height(entries, look.row));
             Some((flyout_origin(root, root_width, top, size, bounds), width))
@@ -635,12 +732,21 @@ impl Render for ContextMenu {
                 cx.listener(|this, _, _, cx| this.dismiss(cx)),
             )
             .on_key_down(cx.listener(Self::on_key_down))
+            .on_mouse_move(
+                cx.listener(|this, event: &gpui::MouseMoveEvent, window, cx| {
+                    this.on_pointer_move(event.position, window, cx)
+                }),
+            )
             .on_action(
                 cx.listener(|this, _: &text_input::Submit, window, cx| this.on_submit(window, cx)),
             )
             .on_action(cx.listener(|this, _: &text_input::Cancel, _, cx| this.dismiss(cx)))
-            .on_action(cx.listener(|this, _: &text_input::Right, _, cx| this.on_right(cx)))
-            .on_action(cx.listener(|this, _: &text_input::Left, _, cx| this.on_left(cx)))
+            .on_action(
+                cx.listener(|this, _: &text_input::Right, window, cx| this.on_right(window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &text_input::Left, window, cx| this.on_left(window, cx)),
+            )
             .child(root_panel)
             .children(flyout_panel)
     }

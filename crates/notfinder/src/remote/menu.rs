@@ -187,10 +187,13 @@ pub fn show(
         item_menu(&facts)
     };
     let clear = listing.downgrade();
+    let focus = window.focused(cx);
     let menu = cx.new(|cx| {
-        ContextMenu::new(entries, position, cx).on_dismiss(move |cx| {
-            clear.update(cx, |l, cx| l.set_menu_target(None, cx)).ok();
-        })
+        ContextMenu::new(entries, position, cx)
+            .hints_for(focus)
+            .on_dismiss(move |cx| {
+                clear.update(cx, |l, cx| l.set_menu_target(None, cx)).ok();
+            })
     });
     ws.show_overlay(menu, Placement::At(Point::default()), window, cx);
 }

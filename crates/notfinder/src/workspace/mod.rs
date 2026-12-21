@@ -23,6 +23,7 @@ mod file_ops_trash;
 mod fps;
 mod go_to_folder;
 mod layout;
+mod menu_bar;
 pub mod overlays;
 mod panes;
 pub mod session;

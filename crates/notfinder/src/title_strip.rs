@@ -27,13 +27,8 @@ pub const HEIGHT: Pixels = px(34.);
 const DRAWS_WINDOW_BUTTONS: bool = !cfg!(target_os = "macos");
 /// Width of one drawn window button.
 const BUTTON_WIDTH: f32 = 46.0;
-/// Room kept clear on each side: the traffic lights on the left on macOS,
-/// the three window buttons on the right elsewhere.
-const SIDE_PADDING: f32 = if DRAWS_WINDOW_BUTTONS {
-    3.0 * BUTTON_WIDTH
-} else {
-    80.0
-};
+/// Room kept clear on each side on macOS (the traffic lights on the left).
+const SIDE_PADDING: f32 = 80.0;
 /// Room for the "Copied" badge next to the path.
 const BADGE_ROOM: f32 = 64.0;
 const FONT_SIZE: Pixels = px(12.);
@@ -120,11 +115,30 @@ fn badge_visible(cx: &App) -> bool {
         .is_some_and(|at| at.elapsed() < BADGE_TIME)
 }
 
-pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl IntoElement {
+/// Room kept clear at the left and right end: elsewhere the menu bar
+/// (`menu_width` wide) and the three window buttons.
+fn side_room(menu_width: f32) -> (f32, f32) {
+    if DRAWS_WINDOW_BUTTONS {
+        (menu_width + 8.0, 3.0 * BUTTON_WIDTH)
+    } else {
+        (SIDE_PADDING, SIDE_PADDING)
+    }
+}
+
+/// `menu_bar`: the drawn menu bar and its width (off macOS).
+pub fn render(
+    location: &TabLocation,
+    menu_bar: Option<(gpui::AnyElement, f32)>,
+    window: &mut Window,
+    cx: &App,
+) -> impl IntoElement {
     let theme = cx.theme();
+    let (menus, menu_width) = menu_bar.unzip();
+    let (left_room, right_room) = side_room(menu_width.unwrap_or(0.));
     let full = title_text(location);
     let shown = full.as_ref().map(|full| {
-        let available = f32::from(window.viewport_size().width) - 2.0 * SIDE_PADDING - BADGE_ROOM;
+        let available =
+            f32::from(window.viewport_size().width) - left_room - right_room - BADGE_ROOM;
         let font = window.text_style().font();
         let color = theme.text_dim;
         let text_system = window.text_system().clone();
@@ -181,7 +195,8 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
         .flex_none()
         .h(HEIGHT)
         .w_full()
-        .px(px(SIDE_PADDING))
+        .pl(px(left_room))
+        .pr(px(right_room))
         .flex()
         .flex_row()
         .items_center()
@@ -197,6 +212,7 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
         .when(DRAWS_WINDOW_BUTTONS, |d| {
             d.window_control_area(WindowControlArea::Drag)
         })
+        .children(menus)
         .children(path)
         .children(badge)
         .children(buttons)

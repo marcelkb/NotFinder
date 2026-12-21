@@ -29,6 +29,8 @@ pub struct ChromeState {
     pub inspector_width: f32,
     /// The frame rate meter (General › Developer).
     pub(super) fps: super::fps::FpsMeter,
+    /// The drawn menu bar off macOS (`menu_bar.rs`).
+    pub(super) menu_bar: super::menu_bar::MenuBarState,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -43,6 +45,7 @@ impl ChromeState {
             session: Default::default(),
             inspector_width: super::session::DEFAULT_INSPECTOR_WIDTH,
             fps: Default::default(),
+            menu_bar: Default::default(),
             _subscriptions: vec![terminal_events],
         }
     }
@@ -58,7 +61,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let menu = cx.new(|cx| crate::ui::menu::ContextMenu::new(entries, position, cx));
+        let focus = window.focused(cx);
+        let menu =
+            cx.new(|cx| crate::ui::menu::ContextMenu::new(entries, position, cx).hints_for(focus));
         self.show_overlay(
             menu,
             super::overlays::Placement::At(Point::default()),

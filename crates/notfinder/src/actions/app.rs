@@ -21,5 +21,7 @@ actions!(
         Minimize,
         /// Zoom the window.
         Zoom,
+        /// Open the first menu of the drawn menu bar (F10, off macOS).
+        OpenMenuBar,
     ]
 );

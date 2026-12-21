@@ -121,10 +121,11 @@ fn macos_habits() -> Vec<FixedKey> {
     ]
 }
 
-/// In text, Ctrl moves by word and Shift+Home / Shift+End select to the
-/// line's ends.
+/// F10 opens the menu bar; in text, Ctrl moves by word and Shift+Home /
+/// Shift+End select to the line's ends.
 fn windows_habits() -> Vec<FixedKey> {
     vec![
+        key("f10", None, app::OpenMenuBar),
         key("ctrl-left", TEXT, input::WordLeft),
         key("ctrl-right", TEXT, input::WordRight),
         key("ctrl-shift-left", TEXT, input::SelectWordLeft),

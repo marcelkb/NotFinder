@@ -21,6 +21,7 @@ pub(super) fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> S
     let element = register_view(element, cx);
     let element = crate::settings::shortcuts::register(element, cx);
     let element = super::chrome::register(element, cx);
+    let element = super::menu_bar::register(element, cx);
     let element = crate::sidebar::actions::register(element, cx);
     let element = crate::cloud::register(element, cx);
     let element = crate::remote::register(element, cx);

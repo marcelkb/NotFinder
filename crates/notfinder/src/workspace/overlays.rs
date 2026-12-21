@@ -96,6 +96,13 @@ impl Workspace {
         self.overlay.is_some()
     }
 
+    /// The entity shown as the overlay, if one is.
+    pub(super) fn overlay_view_id(&self) -> Option<gpui::EntityId> {
+        self.overlay
+            .as_ref()
+            .map(|overlay| overlay.view.entity_id())
+    }
+
     pub(super) fn render_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let overlay = self.overlay.as_ref()?;
         let theme = cx.theme();

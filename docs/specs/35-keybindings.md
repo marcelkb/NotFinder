@@ -223,6 +223,7 @@ rest on, until the pointer moves onto a row again.
 |---|---|
 | ⌘, | Open Settings |
 | ⌘Q | Quit NotFinder |
+| F10 (off macOS) | Open the first menu of the drawn menu bar; again closes it |
 
 ### Inside overlays
 
@@ -387,6 +388,18 @@ shortcuts and act on the focused main window's active pane.
   the end of Edit, and **About NotFinder** at the end of Help when the
   platform offers an About panel. Services, Hide, Hide Others and Show All
   do not exist there.
+* Off macOS the system draws no menu bar, so NotFinder draws one at the
+  left end of the title strip (10 "Custom titlebar strip"). It shows the
+  same menus, read from what the app installed, so they never differ.
+  Clicking a title opens its menu below it as the shared menu (21 "General
+  menu behaviour"); clicking it again closes it. While a menu is open,
+  pointing at another title switches to that menu. F10 or a tap on Alt
+  alone opens File with its first item highlighted; ← → move to the
+  neighbouring menu (→ opens a highlighted submenu first, ← closes an open
+  one first), Esc, F10 or another Alt tap close it. Items are dimmed when
+  their action cannot run where the focus was when the bar was entered.
+  The path in the strip is centred in the room left between the menus and
+  the window buttons.
 * NotFinder additions [nice], optional: an Edit menu (Undo/Redo file
   operation, Copy/Cut/Paste files, Select All), a Window menu (Minimize,
   Zoom) and a Help menu with "Keyboard Shortcuts" (F1).
