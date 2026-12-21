@@ -8,7 +8,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # windows-port: the Windows job runs on the fork's port branch too.
+    branches: [main, windows-port]
 
 permissions:
   contents: read
@@ -58,3 +59,28 @@ jobs:
         run: |
           for f in packaging/*.sh packaging/icon/*.sh; do bash -n "$f"; done
           plutil -lint packaging/Info.plist.in
+
+  windows:
+    # Grows with the port (docs/WINDOWS-PORT.md): the crates that build on
+    # Windows so far. fmt runs in the macOS job (it is the same everywhere).
+    name: clippy, test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo registry and target dir
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo clippy
+        run: cargo clippy -p nf-core -p nf-search --all-targets --locked -- -D warnings
+
+      - name: cargo test
+        run: cargo test -p nf-core -p nf-search --locked
