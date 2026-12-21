@@ -1,7 +1,7 @@
-//! Compress and Extract Here (spec 20) with the system `ditto`, `zip` and
-//! `tar`. The archive or folder is built under a hidden staging name and
-//! published exclusively, so nothing is ever overwritten. Blocking; run
-//! in the background.
+//! Compress and Extract Here (spec 20) with the system's archive tools
+//! (`sys::zip_one`, `zip_many`, `unpack`). The archive or folder is built
+//! under a hidden staging name and published exclusively, so nothing is
+//! ever overwritten. Blocking; run in the background.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -34,20 +34,6 @@ pub fn archive_kind(name: &str) -> Option<(ArchiveKind, &str)> {
         (lower.ends_with(suffix) && lower.len() > suffix.len())
             .then(|| (*kind, &name[..name.len() - suffix.len()]))
     })
-}
-
-/// The arguments for archiving several items with `zip`, relative to
-/// `base`: recursive, quiet, symlinks stored as links, and the names after
-/// an end-of-options marker so `-m` or `--` are archived literally.
-pub fn zip_args(archive: &Path, base: &Path, items: &[PathBuf]) -> Vec<std::ffi::OsString> {
-    let mut args: Vec<std::ffi::OsString> = vec!["-r".into(), "-q".into(), "-y".into()];
-    args.push(archive.as_os_str().to_owned());
-    args.push("--".into());
-    for item in items {
-        let rel = item.strip_prefix(base).unwrap_or(item);
-        args.push(rel.as_os_str().to_owned());
-    }
-    args
 }
 
 fn run(command: &mut Command) -> Result<(), String> {
@@ -88,9 +74,9 @@ fn publish(
     Err("no free name".into())
 }
 
-/// Compress `items` (spec 20): one item → "<stem>.zip" beside it with
-/// `ditto` (Finder-compatible); several → "Archive.zip" in the folder of
-/// the first one with `zip`. Returns the archive's path.
+/// Compress `items` (spec 20): one item → "<stem>.zip" beside it; several
+/// → "Archive.zip" in the folder of the first one. Returns the archive's
+/// path.
 pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
     let first = items.first().ok_or("nothing to compress")?;
     let dir = first.parent().ok_or("no parent folder")?;
@@ -98,16 +84,11 @@ pub fn compress(items: &[PathBuf]) -> Result<PathBuf, String> {
         let name = crate::entry::display_name(item);
         let (stem, _) = naming::split_name(&name, item.is_dir());
         let staging = dir.join(naming::staging_name(&format!("{stem}.zip")));
-        run(Command::new("/usr/bin/ditto")
-            .args(["-c", "-k", "--sequesterRsrc", "--keepParent"])
-            .arg(item)
-            .arg(&staging))?;
+        run(&mut sys::zip_one(item, &staging))?;
         (format!("{stem}.zip"), staging)
     } else {
         let staging = dir.join(naming::staging_name("Archive.zip"));
-        run(Command::new("/usr/bin/zip")
-            .current_dir(dir)
-            .args(zip_args(&staging, dir, items)))?;
+        run(&mut sys::zip_many(dir, items, &staging))?;
         ("Archive.zip".to_string(), staging)
     };
     publish(&staging, dir, naming::candidates(&base_name, false))
@@ -121,18 +102,7 @@ pub fn extract(archive: &Path) -> Result<PathBuf, String> {
     let dir = archive.parent().ok_or("no parent folder")?;
     let staging = dir.join(naming::staging_name(stem));
     std::fs::create_dir(&staging).map_err(|e| sys::reason(&e))?;
-    let result = match kind {
-        ArchiveKind::Zip => run(Command::new("/usr/bin/ditto")
-            .args(["-x", "-k"])
-            .arg(archive)
-            .arg(&staging)),
-        ArchiveKind::Tar => run(Command::new("/usr/bin/tar")
-            .arg("-xf")
-            .arg(archive)
-            .arg("-C")
-            .arg(&staging)),
-    };
-    if let Err(e) = result {
+    if let Err(e) = run(&mut sys::unpack(kind, archive, &staging)) {
         let _ = sys::remove_tree(&staging);
         return Err(e);
     }
@@ -153,20 +123,6 @@ mod tests {
         assert_eq!(archive_kind("x.zip"), Some((ArchiveKind::Zip, "x")));
         assert_eq!(archive_kind(".zip"), None);
         assert_eq!(archive_kind("notes.txt"), None);
-    }
-
-    #[test]
-    fn zip_names_come_after_the_marker() {
-        let args = zip_args(
-            Path::new("/d/.stage"),
-            Path::new("/d"),
-            &[PathBuf::from("/d/-m"), PathBuf::from("/d/b")],
-        );
-        let args: Vec<_> = args
-            .iter()
-            .map(|a| a.to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(args, ["-r", "-q", "-y", "/d/.stage", "--", "-m", "b"]);
     }
 
     #[test]

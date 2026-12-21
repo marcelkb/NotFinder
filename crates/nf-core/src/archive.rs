@@ -1,9 +1,11 @@
 //! Listing the contents of zip and tar archives without extracting them
-//! (docs/specs/32-preview-and-inspector.md §4.7), through the system tools
-//! `zipinfo -1` and `tar -tf`.
+//! (docs/specs/32-preview-and-inspector.md §4.7), through the system's
+//! tools (`sys::list_contents`).
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+#[cfg(test)]
+use std::process::Command;
+use std::process::Stdio;
 
 /// Which tool lists an archive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,19 +71,10 @@ pub fn parse_listing(output: &str, cap: usize) -> ArchiveListing {
 /// List `path` with the system tool. Blocking: run it off the UI thread.
 /// A tool that fails or prints nothing gives an empty listing.
 pub fn list_archive(path: &Path, kind: ArchiveKind, cap: usize) -> ArchiveListing {
-    let mut command = match kind {
-        ArchiveKind::Zip => {
-            let mut c = Command::new("/usr/bin/zipinfo");
-            c.arg("-1").arg(path);
-            c
-        }
-        ArchiveKind::Tar => {
-            let mut c = Command::new("/usr/bin/tar");
-            c.arg("-tf").arg(path);
-            c
-        }
-    };
-    let output = command.stdin(Stdio::null()).stderr(Stdio::null()).output();
+    let output = crate::sys::list_contents(kind, path)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
     match output {
         Ok(output) => parse_listing(&String::from_utf8_lossy(&output.stdout), cap),
         Err(e) => {
