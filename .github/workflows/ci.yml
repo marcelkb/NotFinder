@@ -89,9 +89,6 @@ jobs:
       - name: cargo test
         run: cargo test -p nf-core -p nf-search -p nf-win -p nf-remote --locked
 
-      # The app doesn't build on Windows yet (docs/WINDOWS-PORT.md,
-      # section 7): this step shows how far it gets without failing the
-      # job. Make it required once it passes. runtime-shaders is Metal-only.
-      - name: cargo build (app, not required yet)
-        continue-on-error: true
+      # The app itself. runtime-shaders is Metal-only, so no default features.
+      - name: cargo build (app)
         run: cargo build -p notfinder --no-default-features --locked
