@@ -133,7 +133,7 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
     ];
     card(
         "Menu",
-        Some("How NotFinder's pop-up menus look."),
+        Some("How NotFinder's pop-up menus look.".into()),
         rows,
         &theme,
     )

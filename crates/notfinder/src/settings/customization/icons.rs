@@ -125,7 +125,7 @@ pub fn render_app_icon(
         .into_any_element();
     card(
         "App Icon",
-        Some("The Dock icon."),
+        Some("The Dock icon.".into()),
         vec![header, swatches],
         &theme,
     )
@@ -204,7 +204,7 @@ pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>
         .into_any_element();
     card(
         "Icon Pack",
-        Some("Replace macOS file icons with your own image set."),
+        Some("Replace macOS file icons with your own image set.".into()),
         vec![body],
         &theme,
     )

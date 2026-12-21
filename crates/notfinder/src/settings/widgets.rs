@@ -10,7 +10,7 @@ use nf_theme::Rgba;
 use crate::theme::{to_hsla, Colors};
 
 /// Bold page title and one muted line.
-pub fn page_header(title: &'static str, subtitle: &'static str, theme: &Colors) -> Div {
+pub fn page_header(title: &'static str, subtitle: impl Into<SharedString>, theme: &Colors) -> Div {
     div()
         .flex()
         .flex_col()
@@ -26,7 +26,7 @@ pub fn page_header(title: &'static str, subtitle: &'static str, theme: &Colors) 
             div()
                 .text_size(px(12.))
                 .text_color(theme.text_muted)
-                .child(subtitle),
+                .child(subtitle.into()),
         )
 }
 
@@ -34,7 +34,7 @@ pub fn page_header(title: &'static str, subtitle: &'static str, theme: &Colors) 
 /// the rows separated by hairlines.
 pub fn card(
     title: &'static str,
-    subtitle: Option<&'static str>,
+    subtitle: Option<SharedString>,
     rows: Vec<AnyElement>,
     theme: &Colors,
 ) -> Div {

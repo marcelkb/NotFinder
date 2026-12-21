@@ -163,7 +163,7 @@ pub fn render(view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEle
     }
     card(
         "Colors",
-        Some("Core interface colors; each edit changes only that color."),
+        Some("Core interface colors; each edit changes only that color.".into()),
         rows,
         &theme,
     )

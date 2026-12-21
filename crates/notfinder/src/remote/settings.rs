@@ -62,7 +62,7 @@ pub fn card_element(cx: &App) -> AnyElement {
     }
     card(
         "Connections",
-        Some("SFTP servers \u{2014} browse remote hosts over SSH from the sidebar."),
+        Some("SFTP servers \u{2014} browse remote hosts over SSH from the sidebar.".into()),
         rows,
         theme,
     )

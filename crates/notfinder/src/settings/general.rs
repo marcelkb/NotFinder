@@ -100,7 +100,7 @@ impl FolderApp {
 fn toggle_row(
     id: &'static str,
     title: &'static str,
-    description: &'static str,
+    description: impl Into<SharedString>,
     value: bool,
     set: fn(&mut Prefs, bool),
     cx: &App,
@@ -240,7 +240,7 @@ fn explorer_card(cx: &App) -> AnyElement {
     ]);
     card(
         "Explorer",
-        Some("Navigation and the file list."),
+        Some("Navigation and the file list.".into()),
         rows,
         theme,
     )
@@ -277,7 +277,7 @@ fn inspector_card(cx: &App) -> AnyElement {
     ];
     card(
         "Inspector",
-        Some("The side panel shown when you click a file."),
+        Some("The side panel shown when you click a file.".into()),
         rows,
         cx.theme(),
     )
@@ -314,7 +314,7 @@ fn palette_card(cx: &App) -> AnyElement {
     ];
     card(
         "Command Palette",
-        Some("The ⌘P search and actions."),
+        Some("The ⌘P search and actions.".into()),
         rows,
         theme,
     )
@@ -605,7 +605,7 @@ fn scripts_card(cx: &App) -> AnyElement {
     ];
     card(
         "Script Actions",
-        Some("Run your own shell scripts from the right-click menu."),
+        Some("Run your own shell scripts from the right-click menu.".into()),
         rows,
         theme,
     )
@@ -681,7 +681,7 @@ fn developer_card(cx: &App) -> AnyElement {
     )];
     card(
         "Developer",
-        Some("Diagnostics for checking performance."),
+        Some("Diagnostics for checking performance.".into()),
         rows,
         cx.theme(),
     )

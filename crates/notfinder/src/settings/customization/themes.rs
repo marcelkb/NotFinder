@@ -115,7 +115,7 @@ pub fn render(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyEl
         .into_any_element();
     card(
         "Theme",
-        Some("Pick a starting palette, then fine-tune the colors below."),
+        Some("Pick a starting palette, then fine-tune the colors below.".into()),
         vec![match_row, grid],
         &theme,
     )
