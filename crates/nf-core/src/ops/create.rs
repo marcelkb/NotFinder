@@ -143,13 +143,26 @@ pub fn symlink_into(target: &Path, dir: &Path) -> io::Result<PathBuf> {
 /// followed), except locked items: they and the folders holding them
 /// stay, and their paths are added to `locked`. Not undoable.
 pub fn delete_permanently(path: &Path, locked: &mut Vec<PathBuf>) -> io::Result<()> {
-    sys::remove_tree_except_locked(path, locked)
+    sys::remove_tree_except_locked(path, locked)?;
+    forget_if_gone(path);
+    Ok(())
 }
 
 /// [`delete_permanently`] including locked items, for when the user
 /// agreed to delete them anyway.
 pub fn delete_permanently_unlocking(path: &Path) -> io::Result<()> {
-    sys::remove_tree_unlocking(path)
+    sys::remove_tree_unlocking(path)?;
+    forget_if_gone(path);
+    Ok(())
+}
+
+/// An item deleted from the Recycle Bin takes its record along, or
+/// Explorer keeps listing it (a no-op elsewhere). Locked items inside can
+/// keep it from going entirely.
+fn forget_if_gone(path: &Path) {
+    if !sys::exists(path) {
+        sys::forget_trash_record(path);
+    }
 }
 
 #[cfg(test)]

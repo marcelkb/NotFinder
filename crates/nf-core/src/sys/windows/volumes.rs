@@ -116,7 +116,7 @@ fn drive_roots() -> Vec<PathBuf> {
 }
 
 /// The drive Windows runs from (`C:\` on most computers).
-fn system_drive() -> PathBuf {
+pub(super) fn system_drive() -> PathBuf {
     let letter = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
     PathBuf::from(format!("{letter}\\"))
 }

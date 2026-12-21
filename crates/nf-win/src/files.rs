@@ -11,8 +11,6 @@ use windows_sys::Win32::UI::Shell::{
     SHFILEOPSTRUCTW, SHQUERYRBINFO,
 };
 
-use crate::recycle_bin;
-
 fn wide(path: &Path) -> Vec<u16> {
     path.as_os_str()
         .encode_wide()
@@ -78,7 +76,7 @@ pub fn trash_item(path: &Path) -> io::Result<Option<PathBuf>> {
     if std::fs::symlink_metadata(path).is_ok() {
         return Err(io::Error::other("it is still there after the move"));
     }
-    Ok(recycle_bin::recycled_location(&root, path))
+    Ok(nf_core::sys::recycled_location(&root, path))
 }
 
 /// Aliases (shortcuts) are not made on Windows yet.

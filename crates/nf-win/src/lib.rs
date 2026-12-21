@@ -6,7 +6,6 @@
 
 pub mod files;
 pub mod pasteboard;
-mod recycle_bin;
 mod unsupported;
 pub mod workspace;
 
