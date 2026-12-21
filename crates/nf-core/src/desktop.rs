@@ -25,6 +25,15 @@ impl ImagePixels {
     }
 }
 
+/// The path the app asks `icon_for_path` with for the generic folder icon:
+/// a plain system folder on macOS. A desktop crate where it doesn't exist
+/// answers with its generic folder icon.
+pub const GENERIC_FOLDER_ICON_PATH: &str = "/usr";
+
+/// The path the app asks `icon_for_path` with for the generic document icon:
+/// a file that doesn't exist, so the system falls back to its plain icon.
+pub const GENERIC_DOCUMENT_ICON_PATH: &str = "/.notfinder-generic-document";
+
 /// Square icon pixels, RGBA with straight (not premultiplied) alpha, rows
 /// top to bottom.
 #[derive(Clone, Debug, PartialEq, Eq)]

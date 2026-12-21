@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use gpui::{App, Global, RenderImage};
 use image::{Frame, RgbaImage};
+use nf_core::desktop::{GENERIC_DOCUMENT_ICON_PATH, GENERIC_FOLDER_ICON_PATH};
 use nf_core::icon_key::{icon_key, IconKey};
 use nf_core::Entry;
 use smallvec::SmallVec;
@@ -42,8 +43,8 @@ pub fn init(cx: &mut App) {
     };
     // A plain system folder and a missing file give the generic icons.
     for (key, path) in [
-        (IconKey::Folder, Path::new("/usr")),
-        (IconKey::Document, Path::new("/.notfinder-generic-document")),
+        (IconKey::Folder, Path::new(GENERIC_FOLDER_ICON_PATH)),
+        (IconKey::Document, Path::new(GENERIC_DOCUMENT_ICON_PATH)),
     ] {
         let pack = crate::theme::icon_pack::current(cx);
         let slot = pack_or_render(pack, &key, &cache.home, path, SMALL)
@@ -207,9 +208,9 @@ pub fn entry_icon_at(
     }
     if !is_local {
         let (key, path) = if entry.is_dir {
-            (IconKey::Folder, Path::new("/usr"))
+            (IconKey::Folder, Path::new(GENERIC_FOLDER_ICON_PATH))
         } else {
-            (IconKey::Document, Path::new("/.notfinder-generic-document"))
+            (IconKey::Document, Path::new(GENERIC_DOCUMENT_ICON_PATH))
         };
         return get(key, path, points, cx);
     }
