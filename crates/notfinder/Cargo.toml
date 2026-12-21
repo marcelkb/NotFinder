@@ -24,7 +24,6 @@ runtime-shaders = ["gpui/runtime_shaders"]
 nf-core.workspace = true
 nf-search.workspace = true
 nf-theme.workspace = true
-nf-macos.workspace = true
 nf-remote.workspace = true
 nf-mtp.workspace = true
 
@@ -41,3 +40,9 @@ image.workspace = true
 syntect.workspace = true
 pulldown-cmark.workspace = true
 raw-window-handle.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nf-macos.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+nf-win.workspace = true

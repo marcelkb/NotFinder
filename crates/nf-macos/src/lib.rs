@@ -25,3 +25,21 @@ pub mod workspace;
 pub use bitmap::ImagePixels;
 pub use icons::{icon_for_path, IconPixels};
 pub use workspace::{is_package, open_path, reveal_in_finder};
+
+/// Every desktop feature is available on macOS.
+pub const CAPABILITIES: nf_core::desktop::Capabilities = nf_core::desktop::Capabilities {
+    quick_look: true,
+    thumbnails: true,
+    file_icons: true,
+    drag_out: true,
+    open_with: true,
+    share: true,
+    finder_labels: true,
+    aliases: true,
+    eject: true,
+    cloud_helper: true,
+    default_folder_handler: true,
+    desktop_picture: true,
+    app_icon: true,
+    about_panel: true,
+};

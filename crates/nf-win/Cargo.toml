@@ -1,0 +1,30 @@
+[package]
+name = "nf-win"
+description = "Windows desktop integration: Recycle Bin, Explorer, clipboard. The Windows counterpart of nf-macos."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+# Everything is Windows-only: on other systems the crate is empty.
+[target.'cfg(windows)'.dependencies]
+nf-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

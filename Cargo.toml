@@ -6,6 +6,7 @@ members = [
     "crates/nf-search",
     "crates/nf-theme",
     "crates/nf-macos",
+    "crates/nf-win",
     "crates/nf-remote",
     "crates/nf-mtp",
 ]
@@ -28,8 +29,12 @@ nf-core = { path = "crates/nf-core" }
 nf-search = { path = "crates/nf-search" }
 nf-theme = { path = "crates/nf-theme" }
 nf-macos = { path = "crates/nf-macos" }
+nf-win = { path = "crates/nf-win" }
 nf-remote = { path = "crates/nf-remote" }
 nf-mtp = { path = "crates/nf-mtp" }
+
+# Windows API (nf-core's sys/windows, nf-win)
+windows-sys = "0.61"
 
 # UI
 gpui = "0.2.2"

@@ -120,3 +120,37 @@ impl HelperCommand {
         }
     }
 }
+
+/// Which desktop features the platform offers. The app hides what is
+/// `false` instead of showing it greyed out or failing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Capabilities {
+    /// The system's Quick Look panel.
+    pub quick_look: bool,
+    /// Thumbnails and page renders from the system (images, PDF, video).
+    pub thumbnails: bool,
+    /// Each file's own icon from the system.
+    pub file_icons: bool,
+    /// Dragging files out of NotFinder into other apps.
+    pub drag_out: bool,
+    /// Open With: the list of apps for a file.
+    pub open_with: bool,
+    /// The system's Share menu.
+    pub share: bool,
+    /// Finder's colour labels.
+    pub finder_labels: bool,
+    /// Make Alias.
+    pub aliases: bool,
+    /// Ejecting drives.
+    pub eject: bool,
+    /// The cloud helper (download, evict, sync of iCloud and others).
+    pub cloud_helper: bool,
+    /// Becoming the default app for folders.
+    pub default_folder_handler: bool,
+    /// Set Desktop Picture.
+    pub desktop_picture: bool,
+    /// Changing the app's own icon.
+    pub app_icon: bool,
+    /// The system's About panel.
+    pub about_panel: bool,
+}
