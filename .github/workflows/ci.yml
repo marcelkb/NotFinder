@@ -8,15 +8,11 @@ name: CI
 on:
   pull_request:
   push:
-    # windows-port: the Windows job runs on the fork's port branch too.
+    # windows-port: the fork's port branch, until the port goes upstream.
     branches: [main, windows-port]
 
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -26,11 +22,12 @@ env:
 jobs:
   check:
     name: fmt, clippy, test, build
-    # The fork's windows-port branch gets no macos-26 runner (the job
-    # waits forever and holds up the Windows job); macOS is checked
-    # locally there. Drop with the windows-port trigger.
-    if: github.ref != 'refs/heads/windows-port'
     runs-on: macos-26
+    # One queue per job, so a macOS job waiting for a runner never holds
+    # up the Windows job.
+    concurrency:
+      group: ci-macos-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -69,6 +66,9 @@ jobs:
     # Windows so far. fmt runs in the macOS job (it is the same everywhere).
     name: clippy, test (Windows)
     runs-on: windows-latest
+    concurrency:
+      group: ci-windows-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -88,3 +88,10 @@ jobs:
 
       - name: cargo test
         run: cargo test -p nf-core -p nf-search -p nf-win --locked
+
+      # The app doesn't build on Windows yet (docs/WINDOWS-PORT.md,
+      # section 7): this step shows how far it gets without failing the
+      # job. Make it required once it passes. runtime-shaders is Metal-only.
+      - name: cargo build (app, not required yet)
+        continue-on-error: true
+        run: cargo build -p notfinder --no-default-features --locked
