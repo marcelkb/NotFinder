@@ -128,7 +128,7 @@ Done:
   folders in NotFinder" (also in the settings search).
 - Key bindings as `secondary-…` (Ctrl off macOS); Windows Explorer preset is the default
   there, views on Ctrl+Shift+1…4, Switch Pane on F6; macOS-only fixed keys stay on macOS.
-  Key hints read "Ctrl+Shift+N" off macOS.
+  Key hints and help texts name keys the Windows way ("Ctrl+Shift+N") off macOS.
 - Window buttons and drag area in the title strip off macOS.
 - Folder sizes never follow junctions (tested with a loop); hard links count once in Disk
   Usage and Duplicates (each file is opened for its identity).
@@ -139,8 +139,8 @@ Done:
 Open:
 - The click test (section 8), including the title strip's path click inside the drag area
   and double-click to maximize.
-- Fixed key symbols in help texts: the "Also ⌘⇧]" hints in the shortcut list and a few
-  Settings descriptions still show macOS symbols.
+- Texts that name macOS where Windows differs: "Match macOS appearance", "Using macOS
+  icons" / "Use macOS icons" in Icon Pack, the reopen note in `listing/states.rs`.
 
 ### 1. Split on macOS first (no behaviour change)
 
