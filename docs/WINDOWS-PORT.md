@@ -106,12 +106,14 @@ Rules:
 
 `nf-theme` compiles unchanged. `nf-search` fails only through `nf-core`. The other crates need
 the earlier steps first. GPUI 0.2.2 has a Windows backend (DirectX 11, DirectWrite), with
-clipboard, `reveal_path` and `open_with_system`; it has no menu bar (`set_menus` only stores).
+clipboard, `reveal_path` and `open_with_system`; it draws no menu bar (`set_menus` only
+stores the menus, so the app draws them in the title strip).
 
 ## Status (branch `windows-port`, 2026-12-21)
 
 Checked by Windows CI (`nf-core`, `nf-search`, `nf-win`, `nf-remote`: clippy and tests;
-the app builds) and on macOS; the app itself has not run on Windows yet.
+the app builds) and on macOS. The app ran on a Windows 11 PC by hand: window drag, icons,
+window buttons and the menu bar were checked there.
 
 Done:
 - Section 1 (split on macOS), section 3 (`sys/windows/`), section 4 (`nf-win`: Recycle
@@ -123,13 +125,19 @@ Done:
   settings in `%APPDATA%\NotFinder`.
 - Compress, Extract Here and archive previews with `tar.exe`.
 - SFTP passwords in the Credential Manager (`nf-remote` builds; SFTP itself stays off).
-- The app hides what `CAPABILITIES` says Windows lacks: context menu, menu bar, key
+- The app hides what `CAPABILITIES` says Windows lacks: context menu, key
   actions (palette, shortcuts), Eject, Set Desktop Picture, Settings' App Icon and "Open
   folders in NotFinder" (also in the settings search).
 - Key bindings as `secondary-…` (Ctrl off macOS); Windows Explorer preset is the default
   there, views on Ctrl+Shift+1…4, Switch Pane on F6; macOS-only fixed keys stay on macOS.
   Key hints and help texts name keys the Windows way ("Ctrl+Shift+N") off macOS.
-- Window buttons and drag area in the title strip off macOS.
+- Window buttons and drag area in the title strip off macOS; the window drags (focus is
+  tracked below the strip, GPUI's prevent_default swallowed the mouse-down) and the
+  buttons and the path click sit above the drag area (`occlude`).
+- Shell icons for files and folders (`nf-win/src/icons.rs`: `SHGetFileInfoW` and the
+  system image lists, lookups serialized: concurrent calls fail about one in eight).
+- A drawn menu bar at the left of the title strip (spec 35 §10): the installed menus, no
+  NotFinder menu (Exit in File, Settings… in Edit), F10 or an Alt tap for the keyboard.
 - Settings name Windows instead of macOS ("Match Windows appearance", Icon Pack "built-in
   icons").
 - Folder sizes never follow junctions (tested with a loop); hard links count once in Disk
@@ -224,7 +232,7 @@ Lands as macOS-only commits; the test suite stays green, the app behaves the sam
 - [ ] `open_path` → `ShellExecuteW("open")`; reveal → `explorer /select,<path>`.
 - [ ] Clipboard: files as `CF_HDROP` plus `Preferred DropEffect` for cut, so copy and paste
       work both ways with Explorer; `change_count` → `GetClipboardSequenceNumber`.
-- [ ] Icons: generic built-in icons first, `SHGetFileInfoW` later.
+- [x] Icons: `SHGetFileInfoW` and the system image lists.
 - [ ] Credentials: Credential Manager (`CredWriteW` / `CredReadW`), for later SFTP.
 - [ ] `CAPABILITIES` with every not-yet feature `false`; stubs return `None` / empty /
       `ErrorKind::Unsupported`.
@@ -327,9 +335,9 @@ first; the Windows port must then give the same behaviour:
       `keymap/conflicts.rs` against existing `ctrl-` bindings and Windows habits (F2
       rename, Del → Recycle Bin, Shift+Del → Delete Immediately with its warning, Alt+Up =
       parent folder, Ctrl+Shift+N new folder).
-- [ ] Window (`app/window.rs`): with `appears_transparent: true` Windows has no caption
+- [x] Window (`app/window.rs`): with `appears_transparent: true` Windows has no caption
       buttons: draw minimize / maximize / close and a drag area in `title_strip.rs`.
-- [ ] No menu bar (`app/menus.rs`): every action of the in-scope jobs must be reachable from
+- [x] No menu bar (`app/menus.rs`), drawn in the title strip instead; every action of the in-scope jobs must be reachable from
       a context menu, the command palette or a key.
 - [ ] Features behind `CAPABILITIES`: menu items, sidebar sections and settings pages for
       what Windows can't do yet are hidden, not greyed out with an error.
