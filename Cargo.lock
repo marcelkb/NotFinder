@@ -3484,7 +3484,6 @@ name = "nf-remote"
 version = "0.1.14"
 dependencies = [
  "chrono",
- "libc",
  "log",
  "nf-core",
  "parking_lot",
@@ -3493,6 +3492,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

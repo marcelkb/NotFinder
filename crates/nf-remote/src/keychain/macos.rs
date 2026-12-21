@@ -1,14 +1,12 @@
-//! SFTP passwords in the login Keychain: one generic-password item per
-//! server, service [`SERVICE`], account = the server identity. Written,
-//! read and deleted with the Security framework; a password is never put
-//! on a command line or written to disk.
+//! The login Keychain: one generic-password item per server, service
+//! [`SERVICE`], account = the server identity, through the Security
+//! framework.
 
 use std::io;
 
 use security_framework::passwords;
 
-/// The Keychain service name of NotFinder's SFTP passwords.
-pub const SERVICE: &str = "NotFinder SFTP";
+use super::SERVICE;
 
 /// `errSecItemNotFound`.
 const NOT_FOUND: i32 = -25300;

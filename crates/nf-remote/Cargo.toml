@@ -14,9 +14,13 @@ log.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 chrono.workspace = true
-libc.workspace = true
 parking_lot.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
 security-framework.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }
 
 [dev-dependencies]
 serde_json.workspace = true

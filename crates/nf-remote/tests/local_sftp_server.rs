@@ -74,7 +74,7 @@ fn browse_create_rename_delete() {
         std::fs::write(local.join(name), name).unwrap();
     }
     std::fs::create_dir(local.join("folder")).unwrap();
-    std::os::unix::fs::symlink("/etc", local.join("link")).unwrap();
+    nf_core::sys::symlink(std::path::Path::new("/etc"), &local.join("link")).unwrap();
 
     assert_eq!(vfs.kind(), VfsKind::Sftp);
     assert_eq!(vfs.display_url("/srv"), "sftp://me@local/srv");
@@ -137,7 +137,7 @@ fn browse_create_rename_delete() {
     std::fs::create_dir_all(local.join("tree/a b/c")).unwrap();
     std::fs::write(local.join("tree/a b/c/d*.txt"), "x").unwrap();
     std::fs::write(local.join("tree/top"), "y").unwrap();
-    std::os::unix::fs::symlink(local.join("folder"), local.join("tree/to-folder")).unwrap();
+    nf_core::sys::symlink(&local.join("folder"), &local.join("tree/to-folder")).unwrap();
     vfs.delete(&format!("{root}/tree")).unwrap();
     assert!(!local.join("tree").exists());
     assert!(local.join("folder").is_dir(), "a link's target survives");

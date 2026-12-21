@@ -373,6 +373,12 @@ pub fn create_private_dir(path: &Path) -> io::Result<()> {
     std::fs::create_dir(path)
 }
 
+/// Nothing to do: folders in the user's profile and temporary folder
+/// already belong to the user alone.
+pub fn make_private(_dir: &Path) -> io::Result<()> {
+    Ok(())
+}
+
 /// Create a symbolic link at `link` that points to `target`: a folder
 /// link when the target is a folder (Windows tells them apart).
 pub fn symlink(target: &Path, link: &Path) -> io::Result<()> {

@@ -9,7 +9,6 @@
 //! shorter folder is used when the support folder's path is too long.
 
 use std::ffi::OsString;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -64,7 +63,7 @@ pub fn control_path(preferred: &Path, identity: &str) -> PathBuf {
     let candidates = [
         preferred.to_path_buf(),
         std::env::temp_dir().join("nf-ssh"),
-        PathBuf::from(format!("/tmp/nf-ssh-{}", unsafe { libc::getuid() })),
+        PathBuf::from(format!("/tmp/nf-ssh-{}", nf_core::sys::user_id())),
     ];
     candidates
         .iter()
@@ -79,7 +78,7 @@ pub fn prepare_socket_dir(control: &Path) -> std::io::Result<()> {
         return Ok(());
     };
     std::fs::create_dir_all(dir)?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+    nf_core::sys::make_private(dir)
 }
 
 /// 64-bit FNV-1a: stable across Rust versions, unlike `DefaultHasher`.

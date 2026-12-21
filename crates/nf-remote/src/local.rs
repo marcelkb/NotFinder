@@ -1,9 +1,7 @@
 //! Mac-side helpers for transfers: temporary names, exclusive renames,
 //! measuring a download while it grows, keep-both placement.
 
-use std::ffi::CString;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -21,17 +19,9 @@ pub fn temp_path(dir: &Path) -> PathBuf {
 }
 
 /// Rename `from` to `to`, failing with `AlreadyExists` instead of
-/// replacing anything (`renamex_np` with `RENAME_EXCL`).
+/// replacing anything.
 pub fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
-    let from = CString::new(from.as_os_str().as_bytes())?;
-    let to = CString::new(to.as_os_str().as_bytes())?;
-    // SAFETY: both are valid NUL-terminated paths.
-    let rc = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
-    if rc == 0 {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
-    }
+    nf_core::sys::rename_excl(from, to)
 }
 
 /// Move `from` into `dir` as `name`, or as "name 2", "name 3", … when that
@@ -159,6 +149,8 @@ mod tests {
     }
 
     #[test]
+    // A link's size is its target's length on unix only.
+    #[cfg(unix)]
     fn measures_and_walks_trees() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("root");
