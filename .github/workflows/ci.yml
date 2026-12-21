@@ -84,10 +84,10 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: cargo clippy
-        run: cargo clippy -p nf-core -p nf-search -p nf-win --all-targets --locked -- -D warnings
+        run: cargo clippy -p nf-core -p nf-search -p nf-win -p nf-remote --all-targets --locked -- -D warnings
 
       - name: cargo test
-        run: cargo test -p nf-core -p nf-search -p nf-win --locked
+        run: cargo test -p nf-core -p nf-search -p nf-win -p nf-remote --locked
 
       # The app doesn't build on Windows yet (docs/WINDOWS-PORT.md,
       # section 7): this step shows how far it gets without failing the
