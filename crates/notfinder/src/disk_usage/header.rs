@@ -16,6 +16,18 @@ use super::view::DiskUsageView;
 use crate::theme::ActiveTheme;
 use crate::ui::tooltip;
 
+/// Open System Settings › Privacy › Full Disk Access (macOS).
+pub(crate) fn open_full_disk_access(cx: &mut gpui::App) {
+    cx.background_executor()
+        .spawn(async {
+            std::process::Command::new("/usr/bin/open")
+                .arg(FULL_DISK_ACCESS)
+                .status()
+                .ok();
+        })
+        .detach();
+}
+
 /// The Privacy & Security › Full Disk Access pane of System Settings.
 const FULL_DISK_ACCESS: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
@@ -124,26 +136,28 @@ pub(super) fn render(
                 div()
                     .id("disk-usage-unreadable")
                     .flex_none()
-                    .cursor_pointer()
                     .text_color(accent)
                     .child(format!(
                         "{} not readable",
                         format_count(unreadable as usize, "folder", "folders")
                     ))
-                    .tooltip(tooltip(
-                        "macOS keeps these folders private. Give NotFinder Full Disk Access in \
-                         System Settings to count them, then rescan.",
-                    ))
-                    .on_click(|_, _, cx| {
-                        cx.background_executor()
-                            .spawn(async {
-                                std::process::Command::new("/usr/bin/open")
-                                    .arg(FULL_DISK_ACCESS)
-                                    .status()
-                                    .ok();
-                            })
-                            .detach();
-                    }),
+                    .when_else(
+                        cfg!(target_os = "macos"),
+                        |d| {
+                            d.cursor_pointer()
+                                .tooltip(tooltip(
+                                    "macOS keeps these folders private. Give NotFinder Full \
+                                     Disk Access in System Settings to count them, then rescan.",
+                                ))
+                                .on_click(|_, _, cx| open_full_disk_access(cx))
+                        },
+                        |d| {
+                            d.tooltip(tooltip(
+                                "Windows doesn't let NotFinder read these folders: they \
+                                 belong to another user or the system.",
+                            ))
+                        },
+                    ),
             )
         })
         .when(changed, |d| {

@@ -15,10 +15,6 @@ use crate::ui::tooltip;
 /// The summary keeps at least this width (px) before the buttons wrap.
 const SUMMARY_MIN: f32 = 220.0;
 
-/// The Privacy & Security › Full Disk Access pane of System Settings.
-const FULL_DISK_ACCESS: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
-
 pub(super) fn render(
     view: &DuplicatesView,
     _window: &mut Window,
@@ -127,26 +123,28 @@ pub(super) fn render(
                 div()
                     .id("duplicates-unreadable")
                     .flex_none()
-                    .cursor_pointer()
                     .text_color(theme.accent)
                     .child(format!(
                         "{} not readable",
                         format_count(progress.unreadable as usize, "folder", "folders")
                     ))
-                    .tooltip(tooltip(
-                        "macOS keeps these folders private. Give NotFinder Full Disk Access in \
-                         System Settings to search them, then search again.",
-                    ))
-                    .on_click(|_, _, cx| {
-                        cx.background_executor()
-                            .spawn(async {
-                                std::process::Command::new("/usr/bin/open")
-                                    .arg(FULL_DISK_ACCESS)
-                                    .status()
-                                    .ok();
-                            })
-                            .detach();
-                    }),
+                    .when_else(
+                        cfg!(target_os = "macos"),
+                        |d| {
+                            d.cursor_pointer()
+                                .tooltip(tooltip(
+                                    "macOS keeps these folders private. Give NotFinder Full \
+                                     Disk Access in System Settings to search them, then search again.",
+                                ))
+                                .on_click(|_, _, cx| crate::disk_usage::header::open_full_disk_access(cx))
+                        },
+                        |d| {
+                            d.tooltip(tooltip(
+                                "Windows doesn't let NotFinder read these folders: they \
+                                 belong to another user or the system.",
+                            ))
+                        },
+                    )
             )
         })
         .when(changed, |d| {
