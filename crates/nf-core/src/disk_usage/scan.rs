@@ -401,9 +401,6 @@ mod tests {
     }
 
     #[test]
-    // Windows reads no link counts in bulk yet, so it counts each link
-    // (docs/WINDOWS-PORT.md, section 6).
-    #[cfg(target_os = "macos")]
     fn hard_links_count_once() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();

@@ -1,11 +1,13 @@
 //! Reading a folder for Disk Usage and Find Duplicates. `std::fs::read_dir`
 //! is already a bulk read on Windows: `FindNextFileW` returns each entry's
 //! attributes, size and dates, so `DirEntry::metadata` costs no extra call.
+//! Only the hard-link count isn't in it: each file is opened once for it.
 
 use std::io;
 use std::os::windows::fs::MetadataExt;
 use std::path::Path;
 
+use super::files::hard_links;
 use super::meta::{HIDING, PLACEHOLDER};
 use super::unix_stamp;
 use crate::disk_usage::bulk::{BulkEntry, ObjKind};
@@ -15,8 +17,9 @@ use crate::disk_usage::bulk::{BulkEntry, ObjKind};
 const CLUSTER: u64 = 4096;
 
 /// Append the entries of folder `path` to `out`. Links and junctions are
-/// `Symlink`, so a scan never follows them. Hard links count once per
-/// path (Windows reports no link count in bulk).
+/// `Symlink`, so a scan never follows them. Files carry their volume,
+/// index and link count, so a hard-linked file counts once; cloud
+/// placeholders are not opened (one name each, as far as the scan knows).
 pub fn read_dir_bulk(path: &Path, out: &mut Vec<BulkEntry>) -> io::Result<()> {
     for entry in std::fs::read_dir(path)? {
         let entry = entry?;
@@ -41,6 +44,13 @@ pub fn read_dir_bulk(path: &Path, out: &mut Vec<BulkEntry>) -> io::Result<()> {
         } else {
             length.div_ceil(CLUSTER) * CLUSTER
         };
+        let (device, file_id, link_count) = if kind == ObjKind::File && !dataless {
+            hard_links(&entry.path())
+                .map(|l| (l.volume, l.index, l.count))
+                .unwrap_or((0, 0, 1))
+        } else {
+            (0, 0, 1)
+        };
         out.push(BulkEntry {
             name: entry.file_name().to_string_lossy().into_owned(),
             kind,
@@ -50,9 +60,9 @@ pub fn read_dir_bulk(path: &Path, out: &mut Vec<BulkEntry>) -> io::Result<()> {
             accessed: unix_stamp(meta.last_access_time()).0,
             hidden: attributes & HIDING != 0,
             dataless,
-            device: 0,
-            file_id: 0,
-            link_count: 1,
+            device,
+            file_id,
+            link_count,
             is_mount: false,
         });
     }

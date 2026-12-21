@@ -344,13 +344,33 @@ pub fn identity_of(path: &Path, _meta: &Metadata) -> (u64, u64) {
 }
 
 fn handle_identity(path: &Path) -> io::Result<(u64, u64)> {
+    let links = hard_links(path)?;
+    Ok((u64::from(links.volume), links.index))
+}
+
+/// Which file an item is, and how many names it has.
+pub(super) struct HardLinks {
+    /// Serial number of the volume.
+    pub volume: u32,
+    /// The file's index on that volume.
+    pub index: u64,
+    /// Number of names (hard links) of the file.
+    pub count: u32,
+}
+
+/// Read the [`HardLinks`] of the item at `path` (a link itself, not its
+/// target). Opens the item without reading its contents.
+pub(super) fn hard_links(path: &Path) -> io::Result<HardLinks> {
     let file = open_item(path, 0)?;
     // SAFETY: zeroed is a valid value for this plain C struct.
     let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
     // SAFETY: a valid handle and a valid out-parameter.
     check(unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) })?;
-    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
-    Ok((u64::from(info.dwVolumeSerialNumber), index))
+    Ok(HardLinks {
+        volume: info.dwVolumeSerialNumber,
+        index: (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+        count: info.nNumberOfLinks,
+    })
 }
 
 /// The last change, as far as Windows reports one through `std`: the
