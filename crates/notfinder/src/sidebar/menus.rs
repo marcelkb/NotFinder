@@ -190,7 +190,8 @@ pub fn group_header_entries(name: &str) -> Vec<MenuEntry> {
 }
 
 /// A volume: Open, Open in New Tab, Show Disk Usage (spec 40 F28), Find
-/// Duplicates (F29), and Eject unless it is the startup disk.
+/// Duplicates (F29), and Eject unless it is the startup disk or the
+/// platform can't eject.
 pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
     let mut entries = vec![
         MenuEntry::item(
@@ -213,7 +214,7 @@ pub fn volume_entries(name: &str, path: &Path) -> Vec<MenuEntry> {
             },
         ),
     ];
-    if path != Path::new("/") {
+    if path != Path::new("/") && crate::platform::CAPABILITIES.eject {
         entries.push(MenuEntry::Separator);
         entries.push(
             MenuItem::new(

@@ -57,7 +57,7 @@ pub(super) fn volume_spec(
             name: volume.name.clone(),
             path: volume.path.clone(),
         });
-    if !volume.is_boot {
+    if !volume.is_boot && crate::platform::CAPABILITIES.eject {
         let (name, path) = (volume.name.clone(), volume.path.clone());
         let emit = emit.clone();
         let button = eject_button(

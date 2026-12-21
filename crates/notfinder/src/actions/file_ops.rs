@@ -133,7 +133,8 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<BatchRename>("file.batch_rename", "Rename selected items…", c)
             .mac(&["cmd-shift-r"]),
         KeyAction::new::<Duplicate>("file.duplicate", "Duplicate", c).mac(&["cmd-d"]),
-        KeyAction::new::<MakeAlias>("file.alias", "Make alias", c),
+        KeyAction::new::<MakeAlias>("file.alias", "Make alias", c)
+            .only_if(|| crate::platform::CAPABILITIES.aliases),
         KeyAction::new::<MakeSymlink>(
             "file.symlink",
             "Make symlink (in the other pane when split)",
@@ -150,7 +151,9 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<Undo>("file.undo", "Undo last file operation", c).mac(&["cmd-z"]),
         KeyAction::new::<Redo>("file.redo", "Redo", c).mac(&["cmd-shift-z"]),
         KeyAction::new::<RevealInFinder>("file.reveal", "Reveal in Finder", c),
-        KeyAction::new::<Share>("file.share", "Share…", c).mac(&["cmd-shift-s"]),
+        KeyAction::new::<Share>("file.share", "Share…", c)
+            .mac(&["cmd-shift-s"])
+            .only_if(|| crate::platform::CAPABILITIES.share),
         KeyAction::new::<ShowContextMenu>("file.context_menu", "Show the context menu", c)
             .mac(&["shift-f10"]),
     ]

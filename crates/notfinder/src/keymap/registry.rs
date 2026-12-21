@@ -105,6 +105,9 @@ pub struct KeyAction {
     /// A key context where the action's keys also work although a text
     /// field has the keyboard (⌘P / ⌘F in the terminal bar).
     pub also_in: Option<&'static str>,
+    /// Whether this platform offers the action at all; the registry
+    /// leaves it out otherwise (no key, no palette entry).
+    pub offered: fn() -> bool,
 }
 
 fn build_default<A: Action + Default>() -> Box<dyn Action> {
@@ -142,7 +145,14 @@ impl KeyAction {
             mac: &[],
             windows: None,
             also_in: None,
+            offered: || true,
         }
+    }
+
+    /// Offer the action only where `offered` says the platform can do it.
+    pub fn only_if(mut self, offered: fn() -> bool) -> Self {
+        self.offered = offered;
+        self
     }
 
     /// macOS defaults (also used by Windows Explorer unless overridden).

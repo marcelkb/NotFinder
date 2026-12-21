@@ -14,6 +14,8 @@ use gpui::{AppContext, Context, Entity, Pixels, Point, Window};
 
 use super::overlays::Placement;
 use super::Workspace;
+use nf_core::desktop::Capabilities;
+
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
 use crate::pane::{Pane, TabLocation};
 use crate::platform::open_with::AppChoice;
@@ -43,6 +45,8 @@ pub struct MenuFacts {
     pub return_opens_items: bool,
     /// Where the menu opens (for Share).
     pub anchor: (f32, f32),
+    /// The desktop features the platform offers; the others are left out.
+    pub capabilities: Capabilities,
 }
 
 /// Entries other areas contribute, built when the menu opens.
@@ -140,7 +144,7 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
         Command::Open,
     )];
     out.extend(new_tab);
-    if n == 1 {
+    if n == 1 && facts.capabilities.open_with {
         let apps: Vec<MenuEntry> = if facts.open_with.is_empty() {
             vec![MenuEntry::Item(
                 MenuItem::new("No applications", gpui::NoAction).enabled(false),
@@ -161,14 +165,16 @@ pub(super) fn open_entries(facts: &MenuFacts, new_tab: Option<MenuEntry>) -> Vec
         };
         out.push(MenuEntry::submenu("Open With", apps));
     }
-    let mut quick_look = MenuItem::new(
-        n_items(n, "Quick Look", "Quick Look {n} Items"),
-        command(facts, Command::QuickLook),
-    );
-    if let Some(key) = &facts.quick_look_key {
-        quick_look = quick_look.hint(key.clone());
+    if facts.capabilities.quick_look {
+        let mut quick_look = MenuItem::new(
+            n_items(n, "Quick Look", "Quick Look {n} Items"),
+            command(facts, Command::QuickLook),
+        );
+        if let Some(key) = &facts.quick_look_key {
+            quick_look = quick_look.hint(key.clone());
+        }
+        out.push(MenuEntry::Item(quick_look));
     }
-    out.push(MenuEntry::Item(quick_look));
     out
 }
 
@@ -241,7 +247,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         facts,
         Command::Duplicate,
     ));
-    if single {
+    if single && facts.capabilities.aliases {
         out.push(item("Make Alias", facts, Command::MakeAlias));
     }
     let symlinks = match (&facts.other_pane, n) {
@@ -256,7 +262,9 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
         facts,
         Command::Compress,
     ));
-    out.push(item("Share…", facts, Command::Share));
+    if facts.capabilities.share {
+        out.push(item("Share…", facts, Command::Share));
+    }
     if single {
         let mut info = MenuItem::new("Get Info", command(facts, Command::GetInfo));
         if let Some(key) = &facts.get_info_key {
@@ -290,11 +298,13 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     out.push(MenuEntry::Separator);
 
     // Group 5: tags and actions.
-    let mut tags = vec![item("None", facts, Command::Tag(0))];
-    tags.extend(TAGS.iter().map(|(name, label, rgb)| {
-        MenuEntry::Item(MenuItem::new(*name, command(facts, Command::Tag(*label))).dot(*rgb))
-    }));
-    out.push(MenuEntry::submenu("Tags", tags));
+    if facts.capabilities.finder_labels {
+        let mut tags = vec![item("None", facts, Command::Tag(0))];
+        tags.extend(TAGS.iter().map(|(name, label, rgb)| {
+            MenuEntry::Item(MenuItem::new(*name, command(facts, Command::Tag(*label))).dot(*rgb))
+        }));
+        out.push(MenuEntry::submenu("Tags", tags));
+    }
     out.extend(extras.actions);
     out.push(MenuEntry::Separator);
 
@@ -421,6 +431,7 @@ impl Workspace {
             other_pane: self.other_pane_folder(cx),
             return_opens_items: crate::keymap::return_opens_items(cx),
             anchor: (f32::from(position.x), f32::from(position.y)),
+            capabilities: crate::platform::CAPABILITIES,
         };
         let lookup_target = (facts_base.targets.len() == 1).then(|| facts_base.targets[0].clone());
         let gather = cx.background_executor().spawn(async move {
@@ -521,6 +532,7 @@ pub(super) mod tests {
             other_pane: None,
             return_opens_items: false,
             anchor: (0., 0.),
+            capabilities: Capabilities::ALL,
         }
     }
 
@@ -580,6 +592,34 @@ pub(super) mod tests {
                 "Reveal in Finder",
                 "—",
                 "Tags ›",
+                "—",
+                "Move to Trash",
+                "—",
+                "New Folder",
+                "New File"
+            ]
+        );
+    }
+
+    #[test]
+    fn features_the_platform_lacks_are_left_out() {
+        let mut f = facts(&["/d/a.txt"]);
+        f.capabilities = Capabilities::NONE;
+        let l = labels(&item_menu(&f, MenuExtras::default()));
+        assert_eq!(
+            l,
+            [
+                "Open",
+                "—",
+                "Copy",
+                "Copy Path",
+                "—",
+                "Rename",
+                "Duplicate",
+                "Make Symlink",
+                "Compress",
+                "Get Info",
+                "Reveal in Finder",
                 "—",
                 "Move to Trash",
                 "—",

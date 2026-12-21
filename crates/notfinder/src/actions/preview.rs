@@ -36,6 +36,7 @@ pub fn key_actions() -> Vec<KeyAction> {
             .mac(&["cmd-i"])
             .windows(&["alt-enter", "cmd-i"]),
         KeyAction::new::<QuickLook>("preview.quicklook", "Quick Look", C)
+            .only_if(|| crate::platform::CAPABILITIES.quick_look)
             .mac(&["cmd-y"])
             .hint("Also ⇧Space"),
         // ⌥↑ is "Enclosing folder" in the Windows Explorer preset.

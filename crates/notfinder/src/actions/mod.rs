@@ -45,5 +45,28 @@ pub fn registry() -> Vec<KeyAction> {
     all.extend(chrome::key_actions());
     all.extend(preview::key_actions());
     all.extend(scripts::key_actions());
-    all
+    offered(all)
+}
+
+/// The actions this platform offers.
+fn offered(mut actions: Vec<KeyAction>) -> Vec<KeyAction> {
+    actions.retain(|action| (action.offered)());
+    actions
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::keymap::registry::Category;
+
+    #[test]
+    fn actions_the_platform_lacks_are_left_out() {
+        gpui::actions!(test, [Kept, Dropped]);
+        let actions = offered(vec![
+            KeyAction::new::<Kept>("test.kept", "Kept", Category::Help),
+            KeyAction::new::<Dropped>("test.dropped", "Dropped", Category::Help).only_if(|| false),
+        ]);
+        let ids: Vec<_> = actions.iter().map(|a| a.id).collect();
+        assert_eq!(ids, ["test.kept"]);
+    }
 }

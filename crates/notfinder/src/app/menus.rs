@@ -5,7 +5,15 @@
 
 use gpui::{App, Menu, MenuItem, OsAction, SystemMenuType};
 
+use nf_core::places::StandardPlace;
+
 use crate::actions::{app, file_ops, listing, navigation as nav, selection as sel, tabs, view};
+use crate::platform::CAPABILITIES;
+
+/// `item` when the platform offers it.
+fn offered(available: bool, item: MenuItem) -> Option<MenuItem> {
+    available.then_some(item)
+}
 
 pub fn install(cx: &mut App) {
     cx.set_menus(vec![
@@ -22,50 +30,83 @@ pub fn install(cx: &mut App) {
 fn app_menu() -> Menu {
     Menu {
         name: "NotFinder".into(),
-        items: vec![
-            MenuItem::action("About NotFinder", app::About),
-            MenuItem::separator(),
-            MenuItem::action("Settings…", app::OpenSettings),
-            MenuItem::separator(),
-            MenuItem::os_submenu("Services", SystemMenuType::Services),
-            MenuItem::separator(),
-            MenuItem::action("Hide NotFinder", app::Hide),
-            MenuItem::action("Hide Others", app::HideOthers),
-            MenuItem::action("Show All", app::ShowAll),
-            MenuItem::separator(),
-            MenuItem::action("Quit NotFinder", app::Quit),
-        ],
+        items: [
+            offered(
+                CAPABILITIES.about_panel,
+                MenuItem::action("About NotFinder", app::About),
+            ),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Settings…", app::OpenSettings)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::os_submenu("Services", SystemMenuType::Services)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Hide NotFinder", app::Hide)),
+            Some(MenuItem::action("Hide Others", app::HideOthers)),
+            Some(MenuItem::action("Show All", app::ShowAll)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Quit NotFinder", app::Quit)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
     }
 }
 
 fn file_menu() -> Menu {
     Menu {
         name: "File".into(),
-        items: vec![
-            MenuItem::action("New Tab", tabs::NewTab),
-            MenuItem::action("New Folder", file_ops::NewFolder),
-            MenuItem::action("New File", file_ops::NewFile),
-            MenuItem::separator(),
-            MenuItem::action("Open", nav::Open),
-            MenuItem::action("Open in New Tab", tabs::OpenFolderInNewTab),
-            MenuItem::separator(),
-            MenuItem::action("Rename", file_ops::Rename),
-            MenuItem::action("Rename Selected Items…", file_ops::BatchRename),
-            MenuItem::action("Duplicate", file_ops::Duplicate),
-            MenuItem::action("Make Alias", file_ops::MakeAlias),
-            MenuItem::action("Make Symlink", file_ops::MakeSymlink),
-            MenuItem::action("Compress", file_ops::Compress),
-            MenuItem::action("Share…", file_ops::Share),
-            MenuItem::action("Reveal in Finder", file_ops::RevealInFinder),
-            MenuItem::separator(),
-            MenuItem::action("Get Info", crate::actions::preview::GetInfo),
-            MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
-            MenuItem::separator(),
-            MenuItem::action("Close Tab", tabs::CloseTab),
-            MenuItem::action("Move to Trash", file_ops::MoveToTrash),
-            MenuItem::action("Delete Immediately…", file_ops::DeleteImmediately),
-            MenuItem::action("Empty Trash…", file_ops::EmptyTrash),
-        ],
+        items: [
+            Some(MenuItem::action("New Tab", tabs::NewTab)),
+            Some(MenuItem::action("New Folder", file_ops::NewFolder)),
+            Some(MenuItem::action("New File", file_ops::NewFile)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Open", nav::Open)),
+            Some(MenuItem::action(
+                "Open in New Tab",
+                tabs::OpenFolderInNewTab,
+            )),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Rename", file_ops::Rename)),
+            Some(MenuItem::action(
+                "Rename Selected Items…",
+                file_ops::BatchRename,
+            )),
+            Some(MenuItem::action("Duplicate", file_ops::Duplicate)),
+            offered(
+                CAPABILITIES.aliases,
+                MenuItem::action("Make Alias", file_ops::MakeAlias),
+            ),
+            Some(MenuItem::action("Make Symlink", file_ops::MakeSymlink)),
+            Some(MenuItem::action("Compress", file_ops::Compress)),
+            offered(
+                CAPABILITIES.share,
+                MenuItem::action("Share…", file_ops::Share),
+            ),
+            Some(MenuItem::action(
+                "Reveal in Finder",
+                file_ops::RevealInFinder,
+            )),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action(
+                "Get Info",
+                crate::actions::preview::GetInfo,
+            )),
+            offered(
+                CAPABILITIES.quick_look,
+                MenuItem::action("Quick Look", crate::actions::preview::QuickLook),
+            ),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Close Tab", tabs::CloseTab)),
+            Some(MenuItem::action("Move to Trash", file_ops::MoveToTrash)),
+            Some(MenuItem::action(
+                "Delete Immediately…",
+                file_ops::DeleteImmediately,
+            )),
+            Some(MenuItem::action("Empty Trash…", file_ops::EmptyTrash)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
     }
 }
 
@@ -135,25 +176,34 @@ fn view_menu() -> Menu {
 fn go_menu() -> Menu {
     Menu {
         name: "Go".into(),
-        items: vec![
-            MenuItem::action("Back", nav::GoBack),
-            MenuItem::action("Forward", nav::GoForward),
-            MenuItem::action("Enclosing Folder", nav::GoToParent),
-            MenuItem::separator(),
-            MenuItem::action("Disk Usage", nav::GoDiskUsage),
-            MenuItem::action("Duplicates", nav::GoDuplicates),
-            MenuItem::action("Find Files…", crate::actions::search::FindFiles),
-            MenuItem::action("Recents", nav::GoRecents),
-            MenuItem::action("Home", nav::GoHome),
-            MenuItem::action("Desktop", nav::GoDesktop),
-            MenuItem::action("Documents", nav::GoDocuments),
-            MenuItem::action("Downloads", nav::GoDownloads),
-            MenuItem::action("Applications", nav::GoApplications),
-            MenuItem::action("Computer", nav::GoComputer),
-            MenuItem::action("Trash", nav::GoTrash),
-            MenuItem::separator(),
-            MenuItem::action("Go to Folder…", nav::GoToFolder),
-        ],
+        items: [
+            Some(MenuItem::action("Back", nav::GoBack)),
+            Some(MenuItem::action("Forward", nav::GoForward)),
+            Some(MenuItem::action("Enclosing Folder", nav::GoToParent)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Disk Usage", nav::GoDiskUsage)),
+            Some(MenuItem::action("Duplicates", nav::GoDuplicates)),
+            Some(MenuItem::action(
+                "Find Files…",
+                crate::actions::search::FindFiles,
+            )),
+            Some(MenuItem::action("Recents", nav::GoRecents)),
+            Some(MenuItem::action("Home", nav::GoHome)),
+            Some(MenuItem::action("Desktop", nav::GoDesktop)),
+            Some(MenuItem::action("Documents", nav::GoDocuments)),
+            Some(MenuItem::action("Downloads", nav::GoDownloads)),
+            offered(
+                StandardPlace::Applications.path().is_some(),
+                MenuItem::action("Applications", nav::GoApplications),
+            ),
+            Some(MenuItem::action("Computer", nav::GoComputer)),
+            Some(MenuItem::action("Trash", nav::GoTrash)),
+            Some(MenuItem::separator()),
+            Some(MenuItem::action("Go to Folder…", nav::GoToFolder)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
     }
 }
 

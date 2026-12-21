@@ -154,3 +154,41 @@ pub struct Capabilities {
     /// The system's About panel.
     pub about_panel: bool,
 }
+
+impl Capabilities {
+    /// Every feature.
+    pub const ALL: Capabilities = Capabilities {
+        quick_look: true,
+        thumbnails: true,
+        file_icons: true,
+        drag_out: true,
+        open_with: true,
+        share: true,
+        finder_labels: true,
+        aliases: true,
+        eject: true,
+        cloud_helper: true,
+        default_folder_handler: true,
+        desktop_picture: true,
+        app_icon: true,
+        about_panel: true,
+    };
+
+    /// No feature.
+    pub const NONE: Capabilities = Capabilities {
+        quick_look: false,
+        thumbnails: false,
+        file_icons: false,
+        drag_out: false,
+        open_with: false,
+        share: false,
+        finder_labels: false,
+        aliases: false,
+        eject: false,
+        cloud_helper: false,
+        default_folder_handler: false,
+        desktop_picture: false,
+        app_icon: false,
+        about_panel: false,
+    };
+}

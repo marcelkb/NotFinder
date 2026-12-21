@@ -2,6 +2,8 @@
 
 use gpui::actions;
 
+use nf_core::places::StandardPlace;
+
 use crate::keymap::{Category, KeyAction};
 
 actions!(
@@ -59,7 +61,8 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<GoDownloads>("nav.downloads", "Go to Downloads", C).mac(&["alt-cmd-l"]),
         KeyAction::new::<GoDocuments>("nav.documents", "Go to Documents", C).mac(&["cmd-shift-o"]),
         KeyAction::new::<GoApplications>("nav.applications", "Go to Applications", C)
-            .mac(&["cmd-shift-a"]),
+            .mac(&["cmd-shift-a"])
+            .only_if(|| StandardPlace::Applications.path().is_some()),
         KeyAction::new::<GoComputer>("nav.computer", "Go to Computer", C).mac(&["cmd-shift-c"]),
         KeyAction::new::<GoRecents>("nav.recents", "Go to Recents", C).mac(&["cmd-shift-f"]),
         KeyAction::new::<GoTrash>("nav.trash", "Go to Trash", C),

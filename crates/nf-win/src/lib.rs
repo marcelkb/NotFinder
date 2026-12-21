@@ -19,19 +19,4 @@ pub use workspace::{is_package, open_path, reveal_in_finder};
 pub use icons::icon_for_path;
 
 /// What the app may offer on Windows today.
-pub const CAPABILITIES: Capabilities = Capabilities {
-    quick_look: false,
-    thumbnails: false,
-    file_icons: false,
-    drag_out: false,
-    open_with: false,
-    share: false,
-    finder_labels: false,
-    aliases: false,
-    eject: false,
-    cloud_helper: false,
-    default_folder_handler: false,
-    desktop_picture: false,
-    app_icon: false,
-    about_panel: false,
-};
+pub const CAPABILITIES: Capabilities = Capabilities::NONE;

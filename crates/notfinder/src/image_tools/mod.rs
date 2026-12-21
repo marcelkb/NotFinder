@@ -206,7 +206,9 @@ pub fn services(path: &Path, is_dir: bool, cx: &mut App) -> Vec<MenuEntry> {
     redetect_if_stale(cx);
     let name = nf_core::entry::display_name(path);
     let mut out = Vec::new();
-    if formats::file_type(&name, is_dir) == FileType::Image {
+    if formats::file_type(&name, is_dir) == FileType::Image
+        && crate::platform::CAPABILITIES.desktop_picture
+    {
         out.push(MenuEntry::item(
             "Set Desktop Picture",
             act::SetDesktopPicture {
