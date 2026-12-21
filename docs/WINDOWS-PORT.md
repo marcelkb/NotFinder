@@ -108,7 +108,38 @@ Rules:
 the earlier steps first. GPUI 0.2.2 has a Windows backend (DirectX 11, DirectWrite), with
 clipboard, `reveal_path` and `open_with_system`; it has no menu bar (`set_menus` only stores).
 
-## To do
+## Status (branch `windows-port`, 2026-12-21)
+
+Checked by Windows CI (`nf-core`, `nf-search`, `nf-win`, `nf-remote`: clippy and tests)
+and on macOS; the app itself has not run on Windows yet.
+
+Done:
+- Section 1 (split on macOS), section 3 (`sys/windows/`), section 4 (`nf-win`: Recycle
+  Bin, clipboard, open/reveal, stubs behind `CAPABILITIES`), section 5 (warnings, renames,
+  deletions; undo and Delete from Trash remove the `$I` record).
+- Trash view on Windows: every local drive's `$Recycle.Bin\<SID>`, items under their
+  original names.
+- Places from the known folders (OneDrive moves included); no Applications/Utilities;
+  settings in `%APPDATA%\NotFinder`.
+- Compress, Extract Here and archive previews with `tar.exe`.
+- SFTP passwords in the Credential Manager (`nf-remote` builds; SFTP itself stays off).
+- The app hides what `CAPABILITIES` says Windows lacks: context menu, menu bar, key
+  actions (palette, shortcuts), Eject, Set Desktop Picture.
+- Key bindings as `secondary-…` (Ctrl off macOS); Windows Explorer preset is the default
+  there, views on Ctrl+Shift+1…4; macOS-only fixed keys stay on macOS.
+- Window buttons and drag area in the title strip off macOS.
+- Folder sizes never follow junctions (tested with a loop).
+
+Open:
+- The app build on Windows (CI step `cargo build (app, not required yet)`); then make it
+  required and do the click test (section 8).
+- Disk Usage counts hard links twice on Windows: `read_dir_bulk` reports `link_count: 1`.
+- Settings still show App Icon and "Open folders in NotFinder" on Windows; the Full Disk
+  Access hint in Disk Usage and Duplicates is macOS text.
+- Switch Pane is on Alt+Tab, which Windows keeps for switching apps.
+- On Windows by hand: the title strip's path click inside the drag area, double-click to
+  maximize, ⌃/Ctrl shown as ⌃ in key hints.
+
 
 ### 1. Split on macOS first (no behaviour change)
 
