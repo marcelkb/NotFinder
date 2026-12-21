@@ -2,6 +2,7 @@
 //! most 7 rows visible, then scrolling), footer hints, and the ⌘K panel
 //! below the panel's bottom-right corner.
 
+use crate::keymap::keystroke::display;
 use std::ops::Range;
 
 use gpui::{
@@ -36,7 +37,11 @@ fn highlighted(text: &str, ranges: &[Range<usize>], accent: Hsla) -> StyledText 
 }
 
 /// A key cap and its label for the footer.
-fn hint(key: &'static str, label: impl Into<SharedString>, theme: &Colors) -> impl IntoElement {
+fn hint(
+    key: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    theme: &Colors,
+) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -48,7 +53,7 @@ fn hint(key: &'static str, label: impl Into<SharedString>, theme: &Colors) -> im
                 .rounded(px(3.))
                 .bg(theme.hover)
                 .text_color(theme.text_dim)
-                .child(key),
+                .child(key.into()),
         )
         .child(div().text_color(theme.text_dim).child(label.into()))
 }
@@ -231,10 +236,16 @@ impl Palette {
             .border_t_1()
             .border_color(theme.border)
             .text_size(px(11.))
-            .child(hint("↩", enter, theme))
-            .when(shows_file, |d| d.child(hint("⌘↩", "Show in folder", theme)))
-            .when(all_results, |d| d.child(hint("⇧↩", "All results", theme)))
-            .when(has_actions, |d| d.child(hint("⌘K", "Actions", theme)))
+            .child(hint(display("enter"), enter, theme))
+            .when(shows_file, |d| {
+                d.child(hint(display("secondary-enter"), "Show in folder", theme))
+            })
+            .when(all_results, |d| {
+                d.child(hint(display("shift-enter"), "All results", theme))
+            })
+            .when(has_actions, |d| {
+                d.child(hint(display("secondary-k"), "Actions", theme))
+            })
             .child(hint("↑↓", "Navigate", theme))
             .child(hint("esc", "Close", theme))
             .child(div().flex_1())

@@ -142,9 +142,25 @@ fn key_symbol(key: &str) -> String {
     }
 }
 
+/// Display a keystroke the platform's way: macOS symbols on macOS,
+/// Windows-style words elsewhere (see [`display_on`]).
+pub fn display(keystroke: &str) -> String {
+    display_on(keystroke, Secondary::HERE)
+}
+
+/// Display a keystroke as it is shown where `secondary-` means
+/// `secondary`: with Cmd, macOS symbols (⌘⇧N); with Ctrl, Windows-style
+/// words (Ctrl+Shift+N).
+pub fn display_on(keystroke: &str, secondary: Secondary) -> String {
+    match secondary {
+        Secondary::Cmd => display_mac(keystroke),
+        Secondary::Ctrl => display_windows(keystroke),
+    }
+}
+
 /// Display a keystroke with macOS symbols in the order ⌘ ⌃ ⌥ ⇧, e.g.
 /// `cmd->` → `⌘⇧.` and `ctrl-shift-tab` → `⌃⇧⇥`.
-pub fn display(keystroke: &str) -> String {
+fn display_mac(keystroke: &str) -> String {
     let Some(canonical) = normalize(keystroke) else {
         return keystroke.to_string();
     };
@@ -179,6 +195,63 @@ pub fn display(keystroke: &str) -> String {
     }
     out.push_str(&key_symbol(&key));
     out
+}
+
+/// Display a keystroke the way Windows menus do: modifiers as words in
+/// the order Ctrl, Win, Alt, Shift, joined with "+" (`ctrl-shift-n` →
+/// `Ctrl+Shift+N`, `alt-left` → `Alt+Left`).
+fn display_windows(keystroke: &str) -> String {
+    let Some(canonical) = normalize_on(keystroke, Secondary::Ctrl) else {
+        return keystroke.to_string();
+    };
+    let mut rest = canonical.as_str();
+    let mut held = Vec::new();
+    for prefix in ["cmd-", "ctrl-", "alt-", "shift-", "fn-"] {
+        if rest.len() > prefix.len() && rest.starts_with(prefix) {
+            held.push(prefix);
+            rest = &rest[prefix.len()..];
+        }
+    }
+    let mut key = rest.to_string();
+    let mut shift = held.contains(&"shift-");
+    if let Some(base) = unshifted(rest) {
+        shift = true;
+        key = base.to_string();
+    }
+    let mut parts: Vec<String> = Vec::new();
+    for (prefix, word) in [("ctrl-", "Ctrl"), ("cmd-", "Win"), ("alt-", "Alt")] {
+        if held.contains(&prefix) {
+            parts.push(word.into());
+        }
+    }
+    if shift {
+        parts.push("Shift".into());
+    }
+    if held.contains(&"fn-") {
+        parts.push("Fn".into());
+    }
+    parts.push(key_word(&key));
+    parts.join("+")
+}
+
+fn key_word(key: &str) -> String {
+    match key {
+        "enter" => "Enter".into(),
+        "escape" => "Esc".into(),
+        "backspace" => "Backspace".into(),
+        "delete" => "Del".into(),
+        "up" => "Up".into(),
+        "down" => "Down".into(),
+        "left" => "Left".into(),
+        "right" => "Right".into(),
+        "space" => "Space".into(),
+        "tab" => "Tab".into(),
+        "home" => "Home".into(),
+        "end" => "End".into(),
+        "pageup" => "PgUp".into(),
+        "pagedown" => "PgDn".into(),
+        other => other.to_uppercase(),
+    }
 }
 
 #[cfg(test)]
@@ -218,8 +291,8 @@ mod tests {
     fn minus_key() {
         assert_eq!(normalize("cmd--").as_deref(), Some("cmd--"));
         assert_eq!(normalize("-").as_deref(), Some("-"));
-        assert_eq!(display("cmd--"), "⌘-");
-        assert_eq!(display("-"), "-");
+        assert_eq!(display_mac("cmd--"), "⌘-");
+        assert_eq!(display_mac("-"), "-");
     }
 
     #[test]
@@ -231,15 +304,26 @@ mod tests {
     }
 
     #[test]
+    fn windows_shows_words() {
+        let win = |k| display_on(k, Secondary::Ctrl);
+        assert_eq!(win("secondary-shift-n"), "Ctrl+Shift+N");
+        assert_eq!(win("ctrl->"), "Ctrl+Shift+.");
+        assert_eq!(win("alt-left"), "Alt+Left");
+        assert_eq!(win("delete"), "Del");
+        assert_eq!(win("f6"), "F6");
+        assert_eq!(win("cmd-e"), "Win+E");
+    }
+
+    #[test]
     fn display_symbols() {
-        assert_eq!(display("cmd->"), "⌘⇧.");
-        assert_eq!(display("cmd-}"), "⌘⇧]");
-        assert_eq!(display("cmd-shift-n"), "⌘⇧N");
-        assert_eq!(display("alt-cmd-l"), "⌘⌥L");
-        assert_eq!(display("cmd-up"), "⌘↑");
-        assert_eq!(display("ctrl-shift-tab"), "⌃⇧⇥");
-        assert_eq!(display("f2"), "F2");
-        assert_eq!(display("cmd-backspace"), "⌘⌫");
-        assert_eq!(display("/"), "/");
+        assert_eq!(display_mac("cmd->"), "⌘⇧.");
+        assert_eq!(display_mac("cmd-}"), "⌘⇧]");
+        assert_eq!(display_mac("cmd-shift-n"), "⌘⇧N");
+        assert_eq!(display_mac("alt-cmd-l"), "⌘⌥L");
+        assert_eq!(display_mac("cmd-up"), "⌘↑");
+        assert_eq!(display_mac("ctrl-shift-tab"), "⌃⇧⇥");
+        assert_eq!(display_mac("f2"), "F2");
+        assert_eq!(display_mac("cmd-backspace"), "⌘⌫");
+        assert_eq!(display_mac("/"), "/");
     }
 }

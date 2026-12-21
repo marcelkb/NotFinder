@@ -238,7 +238,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
     if single {
         let mut rename = MenuItem::new("Rename", command(facts, Command::Rename));
         if !facts.return_opens_items {
-            rename = rename.hint("↩");
+            rename = rename.hint(crate::keymap::keystroke::display("enter"));
         }
         out.push(MenuEntry::Item(rename));
     }
@@ -315,7 +315,7 @@ pub fn item_menu(facts: &MenuFacts, extras: MenuExtras) -> Vec<MenuEntry> {
             command(facts, Command::MoveToTrash),
         )
         .destructive()
-        .hint("⌦"),
+        .hint(crate::keymap::keystroke::display("delete")),
     ));
     out.push(MenuEntry::Separator);
 

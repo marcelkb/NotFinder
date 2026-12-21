@@ -94,7 +94,7 @@ fn items(facts: &MenuFacts, empty_key: Option<String>) -> Vec<MenuEntry> {
             command(facts, Command::DeleteImmediately),
         )
         .destructive()
-        .hint("⌦"),
+        .hint(crate::keymap::keystroke::display("delete")),
     ));
     out.push(empty_trash(empty_key, true));
     out
