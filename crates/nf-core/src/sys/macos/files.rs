@@ -403,4 +403,20 @@ mod tests {
         let bad = Path::new(std::ffi::OsStr::from_bytes(b"a\0b"));
         assert!(c_path(bad).is_err());
     }
+
+    #[test]
+    fn a_locked_folder_keeps_everything_in_it() {
+        use crate::ops::sys::{remove_tree_except_locked, remove_tree_unlocking};
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().join("top");
+        fs::create_dir_all(top.join("locked dir")).unwrap();
+        fs::write(top.join("locked dir/inside"), "x").unwrap();
+        lock(&top.join("locked dir")).unwrap();
+        let mut locked = Vec::new();
+        remove_tree_except_locked(&top, &mut locked).unwrap();
+        assert_eq!(locked, vec![top.join("locked dir")]);
+        assert!(top.join("locked dir/inside").exists());
+        remove_tree_unlocking(&top).unwrap();
+        assert!(!top.exists());
+    }
 }

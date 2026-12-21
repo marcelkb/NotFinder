@@ -201,7 +201,7 @@ mod tests {
         fs::write(&file, "x").unwrap();
         lock(&file).unwrap();
         let err = fs::remove_file(&file).unwrap_err();
-        assert_eq!(reason_at(&err, &file), "it is locked");
+        assert_eq!(reason_at(&err, &file), LOCKED_REASON);
         unlock(&file).unwrap();
         assert_eq!(reason_at(&err, &file), reason(&err));
     }
@@ -211,19 +211,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let top = dir.path().join("top");
         fs::create_dir_all(top.join("sub")).unwrap();
-        fs::create_dir_all(top.join("locked dir")).unwrap();
         fs::write(top.join("plain"), "x").unwrap();
         fs::write(top.join("sub/locked"), "x").unwrap();
-        fs::write(top.join("locked dir/inside"), "x").unwrap();
         lock(&top.join("sub/locked")).unwrap();
-        lock(&top.join("locked dir")).unwrap();
         let mut locked = Vec::new();
         remove_tree_except_locked(&top, &mut locked).unwrap();
-        locked.sort();
-        assert_eq!(locked, vec![top.join("locked dir"), top.join("sub/locked")]);
+        assert_eq!(locked, vec![top.join("sub/locked")]);
         assert!(!top.join("plain").exists());
         assert!(top.join("sub/locked").exists());
-        assert!(top.join("locked dir/inside").exists());
         remove_tree_unlocking(&top).unwrap();
         assert!(!top.exists());
     }
@@ -279,5 +274,155 @@ mod tests {
             "the disk is full"
         );
         assert_eq!(reason(&io::Error::other("Odd failure")), "odd failure");
+    }
+
+    // ===== Rename, copy, delete: the same on macOS and Windows =====
+
+    fn set_read_only(path: &Path, on: bool) {
+        let mut permissions = fs::metadata(path).unwrap().permissions();
+        permissions.set_readonly(on);
+        fs::set_permissions(path, permissions).unwrap();
+    }
+
+    #[test]
+    fn exclusive_rename_never_replaces_a_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a"), dir.path().join("b"));
+        fs::create_dir(&a).unwrap();
+        fs::write(a.join("x"), "x").unwrap();
+        fs::create_dir(&b).unwrap();
+        let err = rename_excl(&a, &b).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
+        assert!(a.join("x").exists());
+        assert_eq!(fs::read_dir(&b).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_folder_never_moves_into_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a");
+        fs::create_dir_all(a.join("sub")).unwrap();
+        fs::write(a.join("x"), "x").unwrap();
+        assert!(rename_excl(&a, &a.join("sub/a")).is_err());
+        assert!(a.join("x").exists());
+        assert!(!a.join("sub/a").exists());
+    }
+
+    #[test]
+    fn renaming_into_another_folder_takes_the_contents_along() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, other) = (dir.path().join("a"), dir.path().join("other"));
+        fs::create_dir_all(a.join("sub")).unwrap();
+        fs::write(a.join("sub/x"), "x").unwrap();
+        fs::create_dir(&other).unwrap();
+        rename_excl(&a, &other.join("a2")).unwrap();
+        assert!(!a.exists());
+        assert_eq!(fs::read_to_string(other.join("a2/sub/x")).unwrap(), "x");
+    }
+
+    #[test]
+    fn removing_a_tree_never_follows_a_link_to_a_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let (outside, top) = (dir.path().join("outside"), dir.path().join("top"));
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("keep.txt"), "keep").unwrap();
+        fs::create_dir(&top).unwrap();
+        symlink(&outside, &top.join("link")).unwrap();
+        remove_tree(&top).unwrap();
+        assert!(!top.exists());
+        assert_eq!(
+            fs::read_to_string(outside.join("keep.txt")).unwrap(),
+            "keep"
+        );
+    }
+
+    #[test]
+    fn removing_a_tree_stops_at_a_locked_file_and_says_why() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().join("top");
+        fs::create_dir(&top).unwrap();
+        let file = top.join("locked");
+        fs::write(&file, "x").unwrap();
+        lock(&file).unwrap();
+        let err = remove_tree(&top).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(reason_at(&err, &file), LOCKED_REASON);
+        assert!(file.exists());
+        unlock(&file).unwrap();
+        remove_tree(&top).unwrap();
+    }
+
+    #[test]
+    fn removing_a_tree_removes_read_only_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().join("top");
+        fs::create_dir_all(top.join("ro")).unwrap();
+        fs::write(top.join("ro/f"), "x").unwrap();
+        set_read_only(&top.join("ro"), true);
+        remove_tree(&top).unwrap();
+        assert!(!top.exists());
+    }
+
+    #[test]
+    fn copies_keep_the_modification_date() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src.txt");
+        fs::write(&src, "x").unwrap();
+        let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_000);
+        fs::File::options()
+            .write(true)
+            .open(&src)
+            .unwrap()
+            .set_modified(old)
+            .unwrap();
+        let dst = dir.path().join("dst.txt");
+        copy_file(&src, &dst, &mut |_| true).unwrap();
+        let stamp = |path: &Path| modified_stamp(&fs::symlink_metadata(path).unwrap()).0;
+        assert_eq!(stamp(&dst), 1_500_000_000);
+    }
+
+    #[test]
+    fn copies_of_a_link_are_links() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("target.txt"), "x").unwrap();
+        let link = dir.path().join("link");
+        symlink(Path::new("target.txt"), &link).unwrap();
+        let copy = dir.path().join("copy");
+        copy_file(&link, &copy, &mut |_| true).unwrap();
+        assert!(fs::symlink_metadata(&copy)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(fs::read_link(&copy).unwrap(), Path::new("target.txt"));
+    }
+
+    #[test]
+    fn flushing_a_read_only_file_keeps_it_read_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("f");
+        fs::write(&file, "x").unwrap();
+        set_read_only(&file, true);
+        fsync(&file).unwrap();
+        assert!(fs::metadata(&file).unwrap().permissions().readonly());
+        set_read_only(&file, false);
+    }
+
+    #[test]
+    fn long_paths_can_be_renamed_copied_and_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().join("top");
+        let deep = (0..6).fold(top.clone(), |path, i| {
+            path.join(format!("{i}{}", "d".repeat(50)))
+        });
+        fs::create_dir_all(&deep).unwrap();
+        assert!(deep.as_os_str().len() > 300);
+        let file = deep.join("file.txt");
+        fs::write(&file, "x").unwrap();
+        let renamed = deep.join("renamed.txt");
+        rename_excl(&file, &renamed).unwrap();
+        copy_file(&renamed, &deep.join("copy.txt"), &mut |_| true).unwrap();
+        assert_eq!(fs::read_to_string(deep.join("copy.txt")).unwrap(), "x");
+        remove_tree(&top).unwrap();
+        assert!(!top.exists());
     }
 }

@@ -59,3 +59,6 @@ fn unix_stamp(filetime: u64) -> (i64, i64) {
         since_1970.rem_euclid(10_000_000) * 100,
     )
 }
+
+#[cfg(test)]
+mod tests;
