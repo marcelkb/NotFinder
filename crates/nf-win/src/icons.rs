@@ -123,7 +123,7 @@ fn system_icon_index(item: &Item) -> Option<i32> {
     (list != 0).then_some(info.iIcon)
 }
 
-fn wide(text: &OsStr) -> Vec<u16> {
+pub(crate) fn wide(text: &OsStr) -> Vec<u16> {
     text.encode_wide().chain(std::iter::once(0)).collect()
 }
 
@@ -168,7 +168,7 @@ fn apply_mask(bgra: &mut [u8], mask_bgra: &[u8]) {
 }
 
 /// A bitmap's pixels as 32-bit BGRA, rows top to bottom.
-fn bitmap_bgra(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
+pub(crate) fn bitmap_bgra(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     if bitmap.is_invalid() {
         return None;
     }
@@ -220,12 +220,12 @@ fn bitmap_bgra(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
 
 /// COM for the shell calls, on whichever background thread asks; left again
 /// on drop if this call entered it.
-struct ComApartment {
+pub(crate) struct ComApartment {
     entered: bool,
 }
 
 impl ComApartment {
-    fn enter() -> Self {
+    pub(crate) fn enter() -> Self {
         // SAFETY: no reserved pointer; paired with CoUninitialize on drop.
         let result = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
         Self {

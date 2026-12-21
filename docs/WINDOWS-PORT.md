@@ -233,6 +233,9 @@ Lands as macOS-only commits; the test suite stays green, the app behaves the sam
 - [ ] Clipboard: files as `CF_HDROP` plus `Preferred DropEffect` for cut, so copy and paste
       work both ways with Explorer; `change_count` → `GetClipboardSequenceNumber`.
 - [x] Icons: `SHGetFileInfoW` and the system image lists.
+- [x] Preview thumbnails: `IShellItemImageFactory` with `SIIGBF_THUMBNAILONLY` (images, and
+      PDF / Office / video only where a thumbnail handler is installed; none is for PDF by
+      default, so PDF pages still need `Windows.Data.Pdf`).
 - [ ] Credentials: Credential Manager (`CredWriteW` / `CredReadW`), for later SFTP.
 - [ ] `CAPABILITIES` with every not-yet feature `false`; stubs return `None` / empty /
       `ErrorKind::Unsupported`.

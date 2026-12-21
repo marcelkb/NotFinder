@@ -279,24 +279,6 @@ pub mod synthetic {
     pub unsafe fn click(_view: *mut c_void, _x: f64, _y: f64, _clicks: isize) {}
 }
 
-pub mod thumbnail {
-    use std::path::Path;
-    use std::time::Duration;
-
-    pub use nf_core::desktop::ImagePixels;
-
-    pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(8);
-
-    pub fn thumbnail(
-        _path: &Path,
-        _max_side_px: u32,
-        _on_white: bool,
-        _timeout: Duration,
-    ) -> Option<ImagePixels> {
-        None
-    }
-}
-
 pub mod tools {
     use std::path::Path;
 

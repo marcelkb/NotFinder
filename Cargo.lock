@@ -3523,6 +3523,7 @@ name = "nf-win"
 version = "0.1.14"
 dependencies = [
  "anyhow",
+ "image",
  "log",
  "nf-core",
  "tempfile",
