@@ -102,7 +102,11 @@ pub fn key_actions() -> Vec<KeyAction> {
         KeyAction::new::<PreviousTab>("tab.prev", "Previous tab", C)
             .mac(&["ctrl-shift-tab"])
             .hint("Also ⌘⇧["),
-        KeyAction::new::<SwitchPane>("pane.switch", "Switch split pane", C).mac(&["alt-tab"]),
+        // Windows keeps Alt+Tab for switching apps; F6 moves between the
+        // parts of an Explorer window.
+        KeyAction::new::<SwitchPane>("pane.switch", "Switch split pane", C)
+            .mac(&["alt-tab"])
+            .windows(&["f6"]),
         KeyAction::new::<SplitRight>("pane.split", "Split: move tab to the right pane", C),
         KeyAction::new::<OpenFolderInNewTab>("tab.open_folder", "Open folder in new tab", C)
             .mac(&["secondary-enter"]),

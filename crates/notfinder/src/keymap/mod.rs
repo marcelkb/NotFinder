@@ -302,6 +302,7 @@ mod tests {
         assert_eq!(get("nav.back"), vec!["backspace", "alt-left"]);
         assert_eq!(get("nav.parent"), vec!["alt-up"]);
         assert_eq!(get("nav.refresh"), vec!["f5"]);
+        assert_eq!(get("pane.switch"), vec!["f6"]);
         assert_eq!(get("tab.new"), vec!["cmd-t"]);
     }
 }
