@@ -126,15 +126,13 @@ mod tests {
     }
 
     #[test]
-    // Runs ditto/unzip; tar.exe on Windows is still to do
-    // (docs/WINDOWS-PORT.md, section 3).
-    #[cfg(target_os = "macos")]
     fn compress_and_extract_round_trip() {
         use std::fs;
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("proj");
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("a.txt"), "alpha").unwrap();
+        fs::write(folder.join("Grüße.txt"), "umlauts").unwrap();
         fs::write(dir.path().join("-m"), "not an option").unwrap();
         let zip = compress(std::slice::from_ref(&folder)).unwrap();
         assert_eq!(zip.file_name().unwrap(), "proj.zip");
@@ -143,6 +141,10 @@ mod tests {
         let out = extract(&zip).unwrap();
         assert_eq!(out.file_name().unwrap(), "proj 2");
         assert_eq!(fs::read_to_string(out.join("proj/a.txt")).unwrap(), "alpha");
+        assert_eq!(
+            fs::read_to_string(out.join("proj/Grüße.txt")).unwrap(),
+            "umlauts"
+        );
         let many = compress(&[folder.clone(), dir.path().join("-m")]).unwrap();
         assert_eq!(many.file_name().unwrap(), "Archive.zip");
         assert!(dir.path().join("-m").exists());
