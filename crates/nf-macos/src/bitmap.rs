@@ -16,26 +16,7 @@ pub const MAX_SIDE: u32 = 8192;
 /// `kCGBitmapByteOrder32Little`: with alpha "first" this stores B, G, R, A.
 const BYTE_ORDER_32_LITTLE: u32 = 2 << 12;
 
-/// An image as BGRA bytes with straight alpha, rows top to bottom.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ImagePixels {
-    pub width: u32,
-    pub height: u32,
-    pub bgra: Vec<u8>,
-}
-
-impl std::fmt::Debug for ImagePixels {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ImagePixels({}×{})", self.width, self.height)
-    }
-}
-
-impl ImagePixels {
-    /// Estimated memory use in bytes.
-    pub fn byte_size(&self) -> usize {
-        self.bgra.len()
-    }
-}
+pub use nf_core::desktop::ImagePixels;
 
 /// A BGRA bitmap context we own the memory of.
 pub(crate) struct Bitmap {

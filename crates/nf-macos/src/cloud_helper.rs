@@ -25,29 +25,7 @@ pub const REQUEST_DEADLINE: Duration = Duration::from_secs(330);
 /// Message for a request that ran past its deadline.
 pub const TIMEOUT_MESSAGE: &str = "timed out talking to the cloud provider";
 
-/// A helper command (one path argument each).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HelperCommand {
-    /// Fetch an online-only file.
-    Download,
-    /// Remove a file's local copy (iCloud only).
-    Evict,
-    /// Nudge the provider to sync a folder (starts its app if needed).
-    Sync,
-    /// Count the folder's items still downloading or uploading.
-    Status,
-}
-
-impl HelperCommand {
-    pub fn arg(self) -> &'static str {
-        match self {
-            HelperCommand::Download => "download",
-            HelperCommand::Evict => "evict",
-            HelperCommand::Sync => "sync",
-            HelperCommand::Status => "status",
-        }
-    }
-}
+pub use nf_core::desktop::HelperCommand;
 
 /// Where the helper is, if it is installed.
 pub fn find_helper() -> Option<PathBuf> {

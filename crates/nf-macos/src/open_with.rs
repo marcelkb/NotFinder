@@ -23,15 +23,7 @@ pub const MAX_APPS: usize = 16;
 #[link(name = "UniformTypeIdentifiers", kind = "framework")]
 extern "C" {}
 
-/// One application in the Open With submenu.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AppChoice {
-    /// The bundle name without ".app".
-    pub name: String,
-    pub path: PathBuf,
-    /// The system's default app for the file.
-    pub is_default: bool,
-}
+pub use nf_core::desktop::AppChoice;
 
 /// De-duplicate by display name, sort case-insensitively, keep at most
 /// [`MAX_APPS`], and mark the default. Pure.

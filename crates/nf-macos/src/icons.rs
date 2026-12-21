@@ -15,14 +15,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
-/// Square icon pixels, RGBA with straight (not premultiplied) alpha, rows
-/// top to bottom.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct IconPixels {
-    pub width: u32,
-    pub height: u32,
-    pub rgba: Vec<u8>,
-}
+pub use nf_core::desktop::IconPixels;
 
 /// The Finder icon of `path` rendered at `size_px` × `size_px` pixels.
 pub fn icon_for_path(path: &Path, size_px: u32) -> Option<IconPixels> {

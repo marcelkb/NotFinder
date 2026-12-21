@@ -16,17 +16,7 @@ use objc2_foundation::{
     NSNumber, NSString, NSURL,
 };
 
-/// What Spotlight knows about a file. Every value is optional.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct SpotlightMeta {
-    /// `kMDItemContentCreationDate`: when a photo or video was taken, when
-    /// a document was written.
-    pub content_created: Option<SystemTime>,
-    pub width: Option<u32>,
-    pub height: Option<u32>,
-    pub duration_secs: Option<f64>,
-    pub pages: Option<u32>,
-}
+pub use nf_core::desktop::SpotlightMeta;
 
 /// Spotlight's values for `path`; all `None` for files it hasn't indexed
 /// (a volume with indexing off, an excluded folder, a file just created).

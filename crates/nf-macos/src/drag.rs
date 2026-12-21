@@ -192,12 +192,7 @@ pub unsafe fn begin_file_drag(
     })
 }
 
-/// Modifier keys held right now (for drops: ⌥ copies, ⌘ moves).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct HeldModifiers {
-    pub option: bool,
-    pub command: bool,
-}
+pub use nf_core::desktop::HeldModifiers;
 
 pub fn held_modifiers() -> HeldModifiers {
     let flags = objc2_app_kit::NSEvent::modifierFlags_class();
@@ -207,16 +202,7 @@ pub fn held_modifiers() -> HeldModifiers {
     }
 }
 
-/// What a drop at the pointer would do, for the cursor badge.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DropBadge {
-    /// Not a drop target.
-    None,
-    /// "+" badge.
-    Copy,
-    /// Plain arrow.
-    Move,
-}
+pub use nf_core::desktop::DropBadge;
 
 static DROP_BADGE: AtomicUsize = AtomicUsize::new(NSDragOperation::Copy.0);
 static HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);

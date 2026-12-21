@@ -6,6 +6,7 @@
 pub mod archive;
 pub mod cloud;
 pub mod date_group;
+pub mod desktop;
 pub mod dir_size;
 pub mod disk_usage;
 pub mod duplicates;

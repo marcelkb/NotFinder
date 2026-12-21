@@ -9,14 +9,7 @@ use objc2_core_graphics::{CGContext, CGPDFBox, CGPDFDocument, CGPDFPage};
 
 use crate::bitmap::{Bitmap, ImagePixels};
 
-/// Page count and the first page's size in points (crop box, rotation
-/// applied).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PdfInfo {
-    pub page_count: usize,
-    pub width: f64,
-    pub height: f64,
-}
+pub use nf_core::desktop::PdfInfo;
 
 fn open(path: &Path) -> Option<CFRetained<CGPDFDocument>> {
     let url = CFURL::from_file_path(path)?;

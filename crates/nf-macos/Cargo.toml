@@ -9,6 +9,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+nf-core.workspace = true
 anyhow.workspace = true
 log.workspace = true
 libc.workspace = true

@@ -15,19 +15,7 @@ use objc2_image_io::{
     kCGImagePropertyTIFFDictionary, CGImageSource,
 };
 
-/// What ImageIO reports about the first image in a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ImageHeader {
-    /// Displayed size (EXIF rotations by 90° swap width and height).
-    pub width: u32,
-    pub height: u32,
-    /// "RGB", "Gray", "CMYK", "Lab", or empty when unknown.
-    pub color_model: String,
-    pub has_alpha: bool,
-    /// When the photo was taken, as EXIF writes it ("2024:06:01
-    /// 09:30:15", local time): `DateTimeOriginal`, else the TIFF date.
-    pub date_taken: Option<String>,
-}
+pub use nf_core::desktop::ImageHeader;
 
 fn ns(key: &CFString) -> &NSString {
     // SAFETY: CFString is toll-free bridged with NSString.
