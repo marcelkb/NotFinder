@@ -18,12 +18,10 @@ const BACKGROUND_TYPES: &[&str] = &["png", "jpg", "jpeg"];
 /// Ask for a background image with NotFinder's picker (from Pictures, or
 /// home without it), copy it into the support folder and use it.
 fn choose_background(window: &mut Window, cx: &mut App) {
-    let pictures = StandardPlace::Pictures.path();
-    let start = if pictures.is_dir() {
-        pictures
-    } else {
-        nf_core::places::home_dir()
-    };
+    let start = StandardPlace::Pictures
+        .path()
+        .filter(|pictures| pictures.is_dir())
+        .unwrap_or_else(nf_core::places::home_dir);
     let picker = cx.new(|cx| {
         FolderPicker::new(
             "Choose Background Image",

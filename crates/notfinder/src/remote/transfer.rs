@@ -215,7 +215,9 @@ pub fn download_and_open(items: RemoteItems, cx: &mut App) {
 }
 
 pub fn downloads_dir() -> PathBuf {
-    nf_core::places::StandardPlace::Downloads.path()
+    nf_core::places::StandardPlace::Downloads
+        .path()
+        .unwrap_or_else(nf_core::places::home_dir)
 }
 
 /// "“photo.jpg”" or "3 items".

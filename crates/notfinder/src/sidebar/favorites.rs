@@ -57,7 +57,10 @@ pub const DEFAULT_FAVORITES: [(&str, StandardPlace); 8] = [
 pub fn default_favorites() -> Vec<(&'static str, String, PathBuf)> {
     DEFAULT_FAVORITES
         .iter()
-        .map(|(id, place)| (*id, label(*place, &place.path()), place.path()))
+        .filter_map(|(id, place)| {
+            let path = place.path()?;
+            Some((*id, label(*place, &path), path))
+        })
         .collect()
 }
 
@@ -94,7 +97,7 @@ impl Favorites {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let all: Vec<(&'static str, PathBuf)> = DEFAULT_FAVORITES
             .iter()
-            .map(|(id, place)| (*id, place.path()))
+            .filter_map(|(id, place)| Some((*id, place.path()?)))
             .collect();
         let check = all.clone();
         // Drop folders that don't exist, off the main thread.
@@ -326,7 +329,9 @@ mod tests {
     fn existing() -> Vec<(&'static str, PathBuf)> {
         DEFAULT_FAVORITES
             .iter()
-            .map(|(id, place)| (*id, place.path_in(std::path::Path::new("/Users/me"))))
+            .filter_map(|(id, place)| {
+                Some((*id, place.path_in(std::path::Path::new("/Users/me"))?))
+            })
             .collect()
     }
 

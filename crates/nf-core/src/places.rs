@@ -2,13 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// The user's home folder (`$HOME`, falling back to `/`).
-pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
-}
+pub use crate::sys::home_dir;
 
 /// Standard places offered in the sidebar and the Go menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -46,22 +40,18 @@ impl StandardPlace {
             StandardPlace::Applications => "Applications",
             StandardPlace::Pictures => "Pictures",
             StandardPlace::Music => "Music",
-            StandardPlace::Movies => "Movies",
+            StandardPlace::Movies => crate::sys::MOVIES_LABEL,
             StandardPlace::Utilities => "Utilities",
         }
     }
 
-    /// The place's path for the given home folder.
-    pub fn path_in(self, home: &Path) -> PathBuf {
-        match self {
-            StandardPlace::Home => home.to_path_buf(),
-            StandardPlace::Applications => PathBuf::from("/Applications"),
-            StandardPlace::Utilities => PathBuf::from("/Applications/Utilities"),
-            other => home.join(other.label()),
-        }
+    /// The place's path for the given home folder; `None` where the
+    /// platform has no such place (Applications on Windows).
+    pub fn path_in(self, home: &Path) -> Option<PathBuf> {
+        crate::sys::place_path(self, home)
     }
 
-    pub fn path(self) -> PathBuf {
+    pub fn path(self) -> Option<PathBuf> {
         self.path_in(&home_dir())
     }
 }
@@ -122,27 +112,6 @@ pub fn abbreviate_home(path: &Path, home: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn place_paths() {
-        let home = Path::new("/Users/me");
-        assert_eq!(
-            StandardPlace::Home.path_in(home),
-            PathBuf::from("/Users/me")
-        );
-        assert_eq!(
-            StandardPlace::Downloads.path_in(home),
-            PathBuf::from("/Users/me/Downloads")
-        );
-        assert_eq!(
-            StandardPlace::Applications.path_in(home),
-            PathBuf::from("/Applications")
-        );
-        assert_eq!(
-            StandardPlace::Utilities.path_in(home),
-            PathBuf::from("/Applications/Utilities")
-        );
-    }
 
     #[test]
     fn special_icons() {

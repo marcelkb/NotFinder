@@ -59,7 +59,10 @@ impl Workspace {
     }
 
     fn go_to_place(&mut self, place: StandardPlace, window: &mut Window, cx: &mut Context<Self>) {
-        self.go_to(TabLocation::local(place.path()), window, cx);
+        // A place the platform doesn't have is never offered; nothing to do.
+        if let Some(path) = place.path() {
+            self.go_to(TabLocation::local(path), window, cx);
+        }
     }
 
     fn show_go_to_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
