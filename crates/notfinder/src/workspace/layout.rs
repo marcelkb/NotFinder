@@ -50,10 +50,23 @@ impl Render for Workspace {
         let terminal = crate::terminal_bar::is_enabled(cx).then(|| self.chrome.terminal.clone());
         let fps = super::fps::render(&mut self.chrome.fps, window, cx);
 
+        // Focus is tracked below the title strip, not on the root: GPUI's
+        // focus-on-click calls prevent_default, which on Windows swallows
+        // the mouse-down on the strip, and the window could not be dragged.
+        let body = div()
+            .track_focus(&self.focus_handle)
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .flex()
+            .flex_col()
+            .child(main_row)
+            .child(self.status_bar.clone())
+            .children(terminal);
+
         let root = div()
             .id("workspace")
             .key_context("Workspace")
-            .track_focus(&self.focus_handle)
             .relative()
             .size_full()
             .flex()
@@ -62,9 +75,7 @@ impl Render for Workspace {
             .text_color(theme.text)
             .text_size(px(13.))
             .child(crate::title_strip::render(&location, window, cx))
-            .child(main_row)
-            .child(self.status_bar.clone())
-            .children(terminal)
+            .child(body)
             .children(fps)
             .children(self.render_overlay(cx));
         super::actions::register(root, cx)
