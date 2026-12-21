@@ -12,7 +12,6 @@ pub mod media;
 pub mod signature;
 
 use std::fs::Metadata;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -149,9 +148,9 @@ impl ItemInfo {
             created: meta.created().ok(),
             modified: meta.modified().ok(),
             accessed: meta.accessed().ok(),
-            mode: link.mode(),
-            uid: link.uid(),
-            gid: link.gid(),
+            mode: crate::sys::mode(&link),
+            uid: crate::sys::owner_ids(&link).0,
+            gid: crate::sys::owner_ids(&link).1,
             image: None,
             signature: None,
             fingerprint: Some(fingerprint_of(&meta)),
@@ -296,37 +295,9 @@ pub fn is_image_name(name: &str) -> bool {
 
 /// "user (group)" for numeric ids; unknown ids show as numbers.
 pub fn owner_label(uid: u32, gid: u32) -> String {
-    let user = user_name(uid).unwrap_or_else(|| uid.to_string());
-    let group = group_name(gid).unwrap_or_else(|| gid.to_string());
+    let user = crate::sys::user_name(uid).unwrap_or_else(|| uid.to_string());
+    let group = crate::sys::group_name(gid).unwrap_or_else(|| gid.to_string());
     format::owner(&user, &group)
-}
-
-fn user_name(uid: u32) -> Option<String> {
-    let mut buf = vec![0 as libc::c_char; 4096];
-    let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
-    let mut result: *mut libc::passwd = std::ptr::null_mut();
-    // SAFETY: getpwuid_r writes into `pwd` and `buf`, which outlive the call.
-    let rc = unsafe { libc::getpwuid_r(uid, &mut pwd, buf.as_mut_ptr(), buf.len(), &mut result) };
-    if rc != 0 || result.is_null() || pwd.pw_name.is_null() {
-        return None;
-    }
-    // SAFETY: pw_name points into `buf` and is NUL-terminated.
-    let name = unsafe { std::ffi::CStr::from_ptr(pwd.pw_name) };
-    Some(name.to_string_lossy().into_owned())
-}
-
-fn group_name(gid: u32) -> Option<String> {
-    let mut buf = vec![0 as libc::c_char; 4096];
-    let mut grp: libc::group = unsafe { std::mem::zeroed() };
-    let mut result: *mut libc::group = std::ptr::null_mut();
-    // SAFETY: getgrgid_r writes into `grp` and `buf`, which outlive the call.
-    let rc = unsafe { libc::getgrgid_r(gid, &mut grp, buf.as_mut_ptr(), buf.len(), &mut result) };
-    if rc != 0 || result.is_null() || grp.gr_name.is_null() {
-        return None;
-    }
-    // SAFETY: gr_name points into `buf` and is NUL-terminated.
-    let name = unsafe { std::ffi::CStr::from_ptr(grp.gr_name) };
-    Some(name.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

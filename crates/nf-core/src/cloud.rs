@@ -16,10 +16,6 @@ use std::time::{Duration, Instant};
 /// Label of iCloud Drive in the sidebar and in notices.
 pub const ICLOUD_LABEL: &str = "iCloud Drive";
 
-/// The kernel's "dataless" file flag (`SF_DATALESS` in `<sys/stat.h>`):
-/// the item is a placeholder whose contents are not on disk.
-pub const SF_DATALESS: u32 = 0x4000_0000;
-
 /// How long a cached online-only answer stays fresh.
 pub const STATUS_TTL: Duration = Duration::from_secs(3);
 /// At most this many paths are cached.
@@ -192,9 +188,8 @@ pub fn is_cloud_path(path: &Path, home: &Path) -> bool {
 /// True if the item is an online-only placeholder (its bytes are in the
 /// cloud). One local `lstat`; placeholders themselves are on disk.
 pub fn is_dataless(path: &Path) -> io::Result<bool> {
-    use std::os::macos::fs::MetadataExt;
     let meta = std::fs::symlink_metadata(path)?;
-    Ok(meta.st_flags() & SF_DATALESS != 0)
+    Ok(crate::sys::dataless_meta(&meta))
 }
 
 /// What to collect below a folder.
@@ -250,8 +245,7 @@ pub fn collect_files(root: &Path, want: Collect, cap: usize) -> Vec<PathBuf> {
 }
 
 fn wants(_path: &Path, meta: &std::fs::Metadata, want: Collect) -> bool {
-    use std::os::macos::fs::MetadataExt;
-    let dataless = meta.st_flags() & SF_DATALESS != 0;
+    let dataless = crate::sys::dataless_meta(meta);
     match want {
         Collect::OnlineOnly => dataless,
         Collect::Downloaded => !dataless,

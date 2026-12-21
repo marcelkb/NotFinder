@@ -23,7 +23,6 @@ pub type Snapshot = HashMap<String, EntryState>;
 
 /// Take a snapshot of `dir`. Blocks on the file system.
 pub fn snapshot(dir: &Path) -> Snapshot {
-    use std::os::macos::fs::MetadataExt;
     let mut out = Snapshot::new();
     let Ok(read) = std::fs::read_dir(dir) else {
         return out;
@@ -36,7 +35,7 @@ pub fn snapshot(dir: &Path) -> Snapshot {
         let Ok(meta) = std::fs::symlink_metadata(entry.path()) else {
             continue;
         };
-        let dataless = meta.st_flags() & nf_core::cloud::SF_DATALESS != 0;
+        let dataless = nf_core::sys::dataless_meta(&meta);
         out.insert(name, (meta.len(), meta.modified().ok(), dataless));
     }
     out

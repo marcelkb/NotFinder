@@ -119,7 +119,7 @@ pub fn symlink_to(
     };
     first_free(names, |name| {
         let path = dir.join(name);
-        std::os::unix::fs::symlink(&absolute, &path).map(|()| path)
+        sys::symlink(&absolute, &path).map(|()| path)
     })
 }
 

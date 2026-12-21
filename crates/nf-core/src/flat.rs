@@ -25,18 +25,6 @@ pub struct FlatListing {
     pub truncated: bool,
 }
 
-#[cfg(target_os = "macos")]
-fn has_hidden_flag(meta: &fs::Metadata) -> bool {
-    use std::os::macos::fs::MetadataExt;
-    const UF_HIDDEN: u32 = 0x8000;
-    meta.st_flags() & UF_HIDDEN != 0
-}
-
-#[cfg(not(target_os = "macos"))]
-fn has_hidden_flag(_meta: &fs::Metadata) -> bool {
-    false
-}
-
 /// List every file below `root` (see the module docs), at most `cap`.
 /// A missing or unreadable `root` gives an empty, uncut list.
 pub fn list_flat(root: &Path, show_hidden: bool, cap: usize) -> FlatListing {
@@ -53,7 +41,7 @@ pub fn list_flat(root: &Path, show_hidden: bool, cap: usize) -> FlatListing {
             let Ok(meta) = entry.metadata() else {
                 continue;
             };
-            if !show_hidden && (name.starts_with('.') || has_hidden_flag(&meta)) {
+            if !show_hidden && (name.starts_with('.') || crate::sys::hidden_meta(&meta)) {
                 continue;
             }
             let child_rel = if rel.is_empty() {

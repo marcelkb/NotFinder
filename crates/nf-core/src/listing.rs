@@ -162,12 +162,12 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
     let effective = target_meta.as_ref().unwrap_or(meta);
     let is_dir = effective.is_dir();
     let is_package = is_dir && crate::package::is_package_dir(&path, &name);
-    let mode = unix_mode(effective);
+    let mode = crate::sys::mode(effective) & 0o7777;
     let kind = kinds.get(&name, is_dir, is_package);
 
     Entry {
-        is_hidden: name.starts_with('.') || has_hidden_flag(meta),
-        has_custom_icon: has_custom_icon(&path),
+        is_hidden: name.starts_with('.') || crate::sys::hidden_meta(meta),
+        has_custom_icon: crate::sys::has_custom_icon(&path),
         size: if is_dir { None } else { Some(effective.len()) },
         modified: effective.modified().ok(),
         created: effective.created().ok(),
@@ -181,59 +181,6 @@ fn build_entry(path: PathBuf, name: String, meta: &Metadata, kinds: &KindInterne
         name,
         path,
     }
-}
-
-#[cfg(unix)]
-fn unix_mode(meta: &Metadata) -> u32 {
-    use std::os::unix::fs::PermissionsExt;
-    meta.permissions().mode() & 0o7777
-}
-
-#[cfg(not(unix))]
-fn unix_mode(_meta: &Metadata) -> u32 {
-    0
-}
-
-#[cfg(target_os = "macos")]
-fn has_hidden_flag(meta: &Metadata) -> bool {
-    use std::os::macos::fs::MetadataExt;
-    const UF_HIDDEN: u32 = 0x8000;
-    meta.st_flags() & UF_HIDDEN != 0
-}
-
-#[cfg(not(target_os = "macos"))]
-fn has_hidden_flag(_meta: &Metadata) -> bool {
-    false
-}
-
-/// Check the FinderInfo extended attribute for the `kHasCustomIcon` flag.
-#[cfg(target_os = "macos")]
-pub fn has_custom_icon(path: &Path) -> bool {
-    use std::ffi::CString;
-    use std::os::unix::ffi::OsStrExt;
-    const K_HAS_CUSTOM_ICON: u16 = 0x0400;
-    let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    let name = c"com.apple.FinderInfo";
-    let mut buf = [0u8; 32];
-    // SAFETY: both strings are NUL-terminated and `buf` is 32 writable bytes.
-    let n = unsafe {
-        libc::getxattr(
-            cpath.as_ptr(),
-            name.as_ptr(),
-            buf.as_mut_ptr().cast(),
-            buf.len(),
-            0,
-            libc::XATTR_NOFOLLOW,
-        )
-    };
-    n >= 10 && u16::from_be_bytes([buf[8], buf[9]]) & K_HAS_CUSTOM_ICON != 0
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn has_custom_icon(_path: &Path) -> bool {
-    false
 }
 
 /// Shares one `Arc<str>` per distinct kind so 100,000 entries don't hold

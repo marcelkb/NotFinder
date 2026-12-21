@@ -82,8 +82,7 @@ pub fn trash_folders(home: &Path, drives: &[PathBuf], uid: u32) -> Vec<PathBuf> 
 /// shares are left out: macOS has no Trash on them. Doesn't block on a
 /// drive that stopped answering.
 pub fn current_folders() -> Vec<PathBuf> {
-    // SAFETY: getuid has no preconditions and can't fail.
-    let uid = unsafe { libc::getuid() };
+    let uid = crate::sys::user_id();
     trash_folders(
         &crate::places::home_dir(),
         &crate::space::local_drives(),

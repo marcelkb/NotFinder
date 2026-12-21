@@ -3,8 +3,9 @@
 //! redo": undo never destroys user changes).
 
 use std::hash::{Hash, Hasher};
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+
+use super::sys;
 
 /// Digest over every entry of a tree (relative path, identity, size,
 /// modification and status-change time, type) plus totals. A tree that
@@ -52,15 +53,14 @@ fn visit(path: &Path, rel: &Path, hasher: &mut impl Hasher, fp: &mut Fingerprint
         }
     };
     rel.hash(hasher);
-    meta.dev().hash(hasher);
-    meta.ino().hash(hasher);
-    meta.size().hash(hasher);
-    (meta.mtime(), meta.mtime_nsec()).hash(hasher);
-    (meta.ctime(), meta.ctime_nsec()).hash(hasher);
-    (meta.mode() & libc::S_IFMT as u32).hash(hasher);
+    sys::identity_of(path, &meta).hash(hasher);
+    meta.len().hash(hasher);
+    sys::modified_stamp(&meta).hash(hasher);
+    sys::changed_stamp(&meta).hash(hasher);
+    meta.file_type().hash(hasher);
     fp.entries += 1;
     if meta.is_file() {
-        fp.bytes += meta.size();
+        fp.bytes += meta.len();
     }
     if !meta.is_dir() {
         return;

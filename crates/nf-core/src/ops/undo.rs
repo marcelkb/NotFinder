@@ -157,7 +157,7 @@ fn move_back(
         r.moved += 1;
         return;
     };
-    if identity.is_some_and(|id| id != Identity::from_meta(&meta)) || sys::exists(original) {
+    if identity.is_some_and(|id| id != Identity::read(now, &meta)) || sys::exists(original) {
         r.moved += 1;
         return;
     }

@@ -5,22 +5,17 @@
 //! runs.
 
 use std::fs::Metadata;
-use std::os::macos::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-use nf_core::cloud::SF_DATALESS;
 use rayon::prelude::*;
 
 use super::content::Needle;
 use super::spec::{Candidate, FindSpec};
 use crate::operators::MediaReader;
 use crate::query::MediaMatcher;
-
-/// `UF_HIDDEN` (`chflags hidden`).
-const UF_HIDDEN: u32 = 0x8000;
 
 /// A running or finished search.
 #[derive(Default)]
@@ -102,7 +97,8 @@ pub fn run(spec: &FindSpec, job: &FindJob, read_media: &MediaReader) {
         job,
     };
     if let Ok(root) = std::fs::metadata(&spec.root) {
-        walk.folder(&spec.root, root.st_dev(), 0);
+        let device = nf_core::sys::identity_of(&spec.root, &root).0;
+        walk.folder(&spec.root, device, 0);
     }
     job.done.store(true, Ordering::Release);
 }
@@ -123,15 +119,17 @@ impl Walk<'_> {
                 let name = name.to_string_lossy();
                 // `DirEntry::metadata` doesn't follow symlinks.
                 let meta = entry.metadata().ok()?;
-                let hidden = name.starts_with('.') || meta.st_flags() & UF_HIDDEN != 0;
+                let hidden = name.starts_with('.') || nf_core::sys::hidden_meta(&meta);
                 if (hidden && !self.spec.include_hidden) || self.spec.excludes_name(&name) {
                     return None;
                 }
                 let path = entry.path();
                 self.test(&path, &name, &meta);
                 let deeper = self.spec.depth.is_none_or(|depth| level < depth);
-                (meta.is_dir() && deeper && enters(&path, &name, &meta, device))
-                    .then(|| (path, meta.st_dev()))
+                (meta.is_dir() && deeper && enters(&path, &name, &meta, device)).then(|| {
+                    let device = nf_core::sys::identity_of(&path, &meta).0;
+                    (path, device)
+                })
             })
             .collect();
         subfolders
@@ -161,7 +159,7 @@ impl Walk<'_> {
             }
         }
         if let Some(needle) = &self.needle {
-            if skips_text(meta.st_flags(), self.spec.read_cloud) {
+            if skips_text(nf_core::sys::dataless_meta(meta), self.spec.read_cloud) {
                 self.job.cloud_skipped.fetch_add(1, Ordering::Relaxed);
                 return;
             }
@@ -176,8 +174,8 @@ impl Walk<'_> {
 /// Whether a file's contained text is left unsearched: a cloud-only file
 /// (`SF_DATALESS`, its contents in the cloud), unless reading it, which
 /// downloads it, was asked for.
-fn skips_text(flags: u32, read_cloud: bool) -> bool {
-    flags & SF_DATALESS != 0 && !read_cloud
+fn skips_text(dataless: bool, read_cloud: bool) -> bool {
+    dataless && !read_cloud
 }
 
 /// Whether the walk goes into a subfolder: not into packages (an app, a
@@ -189,7 +187,7 @@ fn enters(path: &Path, name: &str, meta: &Metadata, parent_device: u64) -> bool 
     if package {
         return false;
     }
-    meta.st_dev() == parent_device
+    nf_core::sys::identity_of(path, meta).0 == parent_device
         || nf_core::space::space_info(path).is_ok_and(|info| info.mount_point != path)
 }
 
@@ -382,9 +380,9 @@ mod tests {
 
     #[test]
     fn cloud_only_files_are_read_only_when_asked() {
-        assert!(skips_text(SF_DATALESS, false));
-        assert!(!skips_text(SF_DATALESS, true));
-        assert!(!skips_text(UF_HIDDEN, false));
+        assert!(skips_text(true, false));
+        assert!(!skips_text(true, true));
+        assert!(!skips_text(false, false));
     }
 
     #[test]

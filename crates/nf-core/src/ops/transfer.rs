@@ -197,7 +197,7 @@ fn transfer_item(
     let target = req.dest.join(&name);
     if policy == NamePolicy::Replace && sys::exists(&target) {
         let existing = dest_canon.join(&name);
-        if Identity::of(&target).ok() == Some(Identity::from_meta(&meta)) {
+        if Identity::of(&target).ok() == Some(Identity::read(source, &meta)) {
             out.problems
                 .push(format!("{} can't replace itself", quoted(&name)));
             return;
@@ -385,7 +385,7 @@ pub(crate) fn move_item(
                 if meta.is_file() {
                     progress.add_done(meta.len());
                 }
-                let identity = Identity::of(&to).unwrap_or(Identity::from_meta(meta));
+                let identity = Identity::of(&to).unwrap_or(Identity::read(source, meta));
                 let placed = Placed {
                     source: source.to_path_buf(),
                     dest: to,
@@ -481,7 +481,7 @@ fn move_across(
         ));
     }
     if !sys::exists(source) {
-        let identity = Identity::of(&published).unwrap_or(Identity::from_meta(meta));
+        let identity = Identity::of(&published).unwrap_or(Identity::read(source, meta));
         let placed = Placed {
             source: source.to_path_buf(),
             dest: published,
@@ -527,7 +527,7 @@ pub(crate) fn remove_sources(root: &Path, mut records: Vec<(PathBuf, Snapshot)>)
     for (path, snapshot) in &records {
         let now = Snapshot::of(path).ok();
         let same = match now {
-            Some(now) if snapshot.file_type == libc::S_IFDIR as u32 => {
+            Some(now) if snapshot.file_type.is_dir() => {
                 now.identity == snapshot.identity && now.file_type == snapshot.file_type
             }
             Some(now) => now == *snapshot,
@@ -545,7 +545,7 @@ pub(crate) fn remove_sources(root: &Path, mut records: Vec<(PathBuf, Snapshot)>)
         if kept.contains(path) {
             continue;
         }
-        let result = if snapshot.file_type == libc::S_IFDIR as u32 {
+        let result = if snapshot.file_type.is_dir() {
             fs::remove_dir(path)
         } else {
             fs::remove_file(path)

@@ -96,7 +96,7 @@ fn copy_node(src: &Path, dst: &Path, meta: &fs::Metadata, ctx: &CopyContext) -> 
         record
             .lock()
             .expect("record lock")
-            .push((src.to_path_buf(), Snapshot::from_meta(meta)));
+            .push((src.to_path_buf(), Snapshot::read(src, meta)));
     }
     if !file_type.is_dir() {
         let reported = sys::copy_file(src, dst, &mut |bytes| {
@@ -114,10 +114,7 @@ fn copy_node(src: &Path, dst: &Path, meta: &fs::Metadata, ctx: &CopyContext) -> 
 
     // Owner-writable while the children are written; the real mode comes
     // with the folder's metadata afterwards.
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        fs::DirBuilder::new().mode(0o700).create(dst)?;
-    }
+    sys::create_private_dir(dst)?;
     let mut files = Vec::new();
     let mut dirs = Vec::new();
     for child in fs::read_dir(src)? {
@@ -168,7 +165,6 @@ fn restore_dir_times(src: &Path, dst: &Path) {
 /// status-change time) and whose creating process no longer runs.
 /// Staging items of live processes are never touched.
 pub(crate) fn sweep_stale_staging(dir: &Path) {
-    use std::os::unix::fs::MetadataExt;
     let Ok(children) = fs::read_dir(dir) else {
         return;
     };
@@ -184,7 +180,8 @@ pub(crate) fn sweep_stale_staging(dir: &Path) {
         let Ok(meta) = fs::symlink_metadata(child.path()) else {
             continue;
         };
-        let changed = SystemTime::UNIX_EPOCH + Duration::from_secs(meta.ctime().max(0) as u64);
+        let changed =
+            SystemTime::UNIX_EPOCH + Duration::from_secs(sys::changed_stamp(&meta).0.max(0) as u64);
         if now.duration_since(changed).unwrap_or_default() > STALE_STAGING_AGE {
             log::info!("removing stale staging item {}", child.path().display());
             if let Err(e) = sys::remove_tree(&child.path()) {

@@ -53,8 +53,7 @@ fn run_mdfind(args: &[&std::ffi::OsStr], max: usize) -> io::Result<Vec<PathBuf>>
 
 /// A path from `mdfind`'s raw output bytes.
 pub(crate) fn path_from_bytes(bytes: Vec<u8>) -> PathBuf {
-    use std::os::unix::ffi::OsStringExt;
-    PathBuf::from(std::ffi::OsString::from_vec(bytes))
+    nf_core::sys::path_from_bytes(bytes)
 }
 
 /// `mdfind -name <query>` across all indexed volumes.

@@ -38,7 +38,7 @@ pub fn list_volumes() -> Vec<Volume> {
                     && fs::canonicalize(&path)
                         .map(|p| p == Path::new("/"))
                         .unwrap_or(false);
-                let no_browse = !links_to_root && is_no_browse(&path);
+                let no_browse = !links_to_root && crate::sys::is_no_browse(&path);
                 VolumesDirItem {
                     name: e.file_name().to_string_lossy().into_owned(),
                     links_to_root,
@@ -52,24 +52,6 @@ pub fn list_volumes() -> Vec<Volume> {
         }
     };
     volumes_from_items(root, items)
-}
-
-#[cfg(target_os = "macos")]
-fn is_no_browse(path: &Path) -> bool {
-    use std::ffi::CString;
-    use std::os::unix::ffi::OsStrExt;
-    let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    // SAFETY: `cpath` is NUL-terminated and `buf` is a valid out-parameter.
-    let mut buf: libc::statfs = unsafe { std::mem::zeroed() };
-    let rc = unsafe { libc::statfs(cpath.as_ptr(), &mut buf) };
-    rc == 0 && (buf.f_flags & libc::MNT_DONTBROWSE as u32) != 0
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_no_browse(_path: &Path) -> bool {
-    false
 }
 
 /// Turn the items of `/Volumes` into the volume list: the boot volume first

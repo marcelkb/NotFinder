@@ -5,9 +5,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-/// The `UF_HIDDEN` file flag (`chflags hidden`).
-const UF_HIDDEN: u32 = 0x8000;
-
 /// One subfolder (a folder, or a symlink to a folder; never a package).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Subfolder {
@@ -20,7 +17,6 @@ pub struct Subfolder {
 /// The subfolders of `dir`, sorted case-insensitively (natural order).
 /// Blocks on the file system: call it off the UI thread.
 pub fn list_subfolders(dir: &Path) -> io::Result<Vec<Subfolder>> {
-    use std::os::macos::fs::MetadataExt;
     let mut out = Vec::new();
     for entry in std::fs::read_dir(dir)?.filter_map(|e| e.ok()) {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -37,7 +33,7 @@ pub fn list_subfolders(dir: &Path) -> io::Result<Vec<Subfolder>> {
             continue;
         }
         let flagged_hidden =
-            std::fs::symlink_metadata(&path).is_ok_and(|m| m.st_flags() & UF_HIDDEN != 0);
+            std::fs::symlink_metadata(&path).is_ok_and(|m| crate::sys::hidden_meta(&m));
         out.push(Subfolder {
             hidden: name.starts_with('.') || flagged_hidden,
             name,

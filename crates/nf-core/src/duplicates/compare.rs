@@ -9,10 +9,8 @@
 //! left out.
 
 use std::collections::HashMap;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, Read};
-use std::os::unix::fs::OpenOptionsExt;
-use std::os::unix::io::AsRawFd;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -117,10 +115,7 @@ fn make_set(mut files: Vec<Candidate>) -> DuplicateSet {
 }
 
 fn open(path: &Path) -> io::Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(path)
+    crate::sys::open_no_follow(path)
 }
 
 /// SHA-256 of the first `limit` bytes; with `to_end`, the file must end
@@ -145,8 +140,7 @@ fn hash_whole(
         progress(n);
     };
     let digest = open(path).ok().and_then(|mut file| {
-        // SAFETY: a valid descriptor; F_NOCACHE only changes caching.
-        unsafe { libc::fcntl(file.as_raw_fd(), libc::F_NOCACHE, 1) };
+        crate::sys::read_past_cache(&file);
         hash_from(&mut file, len, true, cancel, &count)
     });
     if digest.is_none() {

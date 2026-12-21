@@ -18,15 +18,12 @@ use std::sync::Mutex;
 
 use rayon::prelude::*;
 
-use crate::disk_usage::bulk::{self, BulkEntry, ObjKind, SF_DATALESS};
+use crate::disk_usage::bulk::{self, BulkEntry, ObjKind};
 use crate::disk_usage::category::is_developer_dir;
 use crate::kind::is_package_extension;
 
 /// Files smaller than this (in bytes) aren't compared.
 pub const MIN_SIZE: u64 = 1024;
-
-/// `UF_HIDDEN` (`chflags hidden`).
-const UF_HIDDEN: u32 = 0x8000;
 
 /// Folders at the root of the startup disk that hold the system, not the
 /// user's files.
@@ -108,7 +105,7 @@ impl<'a> Walker<'a> {
         let mut files = Vec::new();
         let mut subdirs = Vec::new();
         for entry in entries {
-            if is_hidden(&entry) || entry.flags & SF_DATALESS != 0 {
+            if is_hidden(&entry) || entry.dataless {
                 continue;
             }
             match entry.kind {
@@ -172,7 +169,7 @@ impl<'a> Walker<'a> {
 }
 
 fn is_hidden(entry: &BulkEntry) -> bool {
-    entry.name.starts_with('.') || entry.flags & UF_HIDDEN != 0
+    entry.name.starts_with('.') || entry.hidden
 }
 
 fn is_package(name: &str) -> bool {

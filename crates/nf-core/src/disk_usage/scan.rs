@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 
-use super::bulk::{self, BulkEntry, ObjKind, SF_DATALESS};
+use super::bulk::{self, BulkEntry, ObjKind};
 use super::category::{self, Category};
 use super::tree::{Dir, File, Subtree, Tree};
 use crate::kind::is_package_extension;
@@ -252,7 +252,7 @@ impl Scan {
         for entry in entries {
             match entry.kind {
                 ObjKind::Dir => {
-                    if entry.is_mount || entry.flags & SF_DATALESS != 0 {
+                    if entry.is_mount || entry.dataless {
                         continue;
                     }
                     let developer = developer || category::is_developer_dir(&entry.name);
