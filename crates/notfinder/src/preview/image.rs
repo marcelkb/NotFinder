@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
+use crate::platform::ImagePixels;
 use gpui::{div, img, prelude::*, px, AnyElement, App, ObjectFit, RenderImage, StyledImage};
 use image::{Frame, RgbaImage};
-use nf_macos::ImagePixels;
 use smallvec::SmallVec;
 
 use crate::theme::Colors;

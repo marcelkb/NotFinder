@@ -136,9 +136,9 @@ impl Workspace {
                         break;
                     }
                     let result = if unlock.contains(&path) {
-                        sys::unlock(&path).and_then(|()| nf_macos::files::trash_item(&path))
+                        sys::unlock(&path).and_then(|()| crate::platform::files::trash_item(&path))
                     } else {
-                        nf_macos::files::trash_item(&path)
+                        crate::platform::files::trash_item(&path)
                     };
                     results.push((path, result));
                 }

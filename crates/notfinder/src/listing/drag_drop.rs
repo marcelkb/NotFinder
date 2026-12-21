@@ -18,11 +18,11 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use crate::platform::drag::DropBadge;
 use gpui::{
     prelude::*, px, Context, Div, DragMoveEvent, ExternalPaths, InteractiveElement, MouseButton,
     MouseMoveEvent, Pixels, Point, Stateful, Styled, Window,
 };
-use nf_macos::drag::DropBadge;
 
 use super::Listing;
 use crate::actions::file_ops::{DropFiles, TrashFiles};
@@ -118,10 +118,10 @@ impl Listing {
 
     fn update_badge(&mut self, paths: &[PathBuf], dest: Option<PathBuf>) {
         let Some(dest) = dest else {
-            nf_macos::drag::set_drop_badge(DropBadge::None);
+            crate::platform::drag::set_drop_badge(DropBadge::None);
             return;
         };
-        let held = nf_macos::drag::held_modifiers();
+        let held = crate::platform::drag::held_modifiers();
         let badge = if held.option {
             DropBadge::Copy
         } else if held.command {
@@ -148,7 +148,7 @@ impl Listing {
                 DropBadge::Copy
             }
         };
-        nf_macos::drag::set_drop_badge(badge);
+        crate::platform::drag::set_drop_badge(badge);
     }
 
     /// The highlighted drop row, while a file drag is over this pane.
@@ -166,20 +166,20 @@ impl Listing {
     ) {
         if let Some(view) = crate::ops::ns_view(window) {
             // SAFETY: the window's own content view, on the main thread.
-            unsafe { nf_macos::drag::install_drop_badge_hook(view) };
+            unsafe { crate::platform::drag::install_drop_badge_hook(view) };
         }
         let inside = event.bounds.contains(&event.event.position);
         let was = (self.file_ops.drag.over_body, self.file_ops.drag.over_row);
         self.file_ops.drag.over_body = inside;
         self.file_ops.drag.over_row = None;
         if inside && self.is_trash() {
-            nf_macos::drag::set_drop_badge(DropBadge::Move);
+            crate::platform::drag::set_drop_badge(DropBadge::Move);
         } else if inside && self.takes_drops() {
             let paths = event.drag(cx).paths().to_vec();
             let dest = self.drop_target_path(None);
             self.update_badge(&paths, dest);
         } else if was.0 && !inside {
-            nf_macos::drag::set_drop_badge(DropBadge::Copy);
+            crate::platform::drag::set_drop_badge(DropBadge::Copy);
         }
         if inside || was != (inside, None) {
             cx.notify();
@@ -234,7 +234,7 @@ impl Listing {
         let Some(dest) = self.drop_target_path(row) else {
             return;
         };
-        let held = nf_macos::drag::held_modifiers();
+        let held = crate::platform::drag::held_modifiers();
         window.dispatch_action(
             Box::new(DropFiles {
                 paths: paths.paths().to_vec(),
@@ -308,7 +308,7 @@ impl Listing {
         // SAFETY: the window's own content view, on the main thread, while
         // a left-mouse-dragged event is being handled.
         let started = unsafe {
-            nf_macos::drag::begin_file_drag(
+            crate::platform::drag::begin_file_drag(
                 view,
                 &paths,
                 Box::new(move || {

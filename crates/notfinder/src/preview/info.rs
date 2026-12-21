@@ -19,14 +19,14 @@ use crate::theme::{ActiveTheme, Colors};
 pub fn gather(path: &Path) -> ItemInfo {
     let mut info = ItemInfo::basic(path);
     if info.wants_image_props() {
-        info.image = nf_macos::image_props::image_header(path).map(|h| ImageProps {
+        info.image = crate::platform::image_props::image_header(path).map(|h| ImageProps {
             width: h.width,
             height: h.height,
             color: ColorModel::from_image_io(&h.color_model, h.has_alpha),
         });
     }
     if info.wants_signature() {
-        info.signature = nf_macos::tools::codesign_details(path)
+        info.signature = crate::platform::tools::codesign_details(path)
             .and_then(|(text, ok)| Signature::from_codesign(&text, ok, info.is_app()));
     }
     info

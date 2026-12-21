@@ -248,12 +248,12 @@ impl Workspace {
         let Some(dest) = into.or_else(|| self.target_folder(cx)) else {
             return; // Paste is ignored where it doesn't apply (servers).
         };
-        let sources = nf_macos::pasteboard::read_files();
+        let sources = crate::platform::pasteboard::read_files();
         if sources.is_empty() {
             crate::notices::show(cx, "Nothing to paste");
             return;
         }
-        let change_count = nf_macos::pasteboard::change_count();
+        let change_count = crate::platform::pasteboard::change_count();
         let was_cut =
             crate::ops::ops(cx).update(cx, |ops, cx| ops.take_cut_for(&sources, change_count, cx));
         let mode = if force_move || was_cut {

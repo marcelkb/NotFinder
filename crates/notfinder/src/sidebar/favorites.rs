@@ -10,12 +10,12 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::platform::drag::{set_drop_badge, DropBadge};
 use gpui::{
     div, prelude::*, AnyElement, App, Context, DragMoveEvent, EventEmitter, ExternalPaths,
     IntoElement, MouseButton, ParentElement, Render, SharedString, Styled, Window,
 };
 use nf_core::places::StandardPlace;
-use nf_macos::drag::{set_drop_badge, DropBadge};
 
 use super::item::{render_row, Disclosure, RowStyle};
 use super::tree::{rows, RowSpec};
@@ -269,7 +269,7 @@ impl Favorites {
                 if let Some(view) = crate::ops::ns_view(window) {
                     // SAFETY: the window's own content view, on the main
                     // thread.
-                    unsafe { nf_macos::drag::install_drop_badge_hook(view) };
+                    unsafe { crate::platform::drag::install_drop_badge_hook(view) };
                 }
                 set_drop_badge(DropBadge::Move);
             } else if over.get() {

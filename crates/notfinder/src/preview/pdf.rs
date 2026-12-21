@@ -191,7 +191,7 @@ impl PdfView {
         let path = self.doc.path.clone();
         let key = self.key(page, bucket);
         let task = cx.background_executor().spawn(async move {
-            nf_macos::pdf::render_page(&path, page, bucket, MAX_HEIGHT_PX)
+            crate::platform::pdf::render_page(&path, page, bucket, MAX_HEIGHT_PX)
                 .and_then(Picture::from_pixels)
         });
         cx.spawn(async move |this, cx| {

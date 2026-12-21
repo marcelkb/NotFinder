@@ -16,9 +16,9 @@ use super::overlays::Placement;
 use super::Workspace;
 use crate::actions::file_ops::{self as fa, Command, FileCommand};
 use crate::pane::{Pane, TabLocation};
+use crate::platform::open_with::AppChoice;
 use crate::ui::menu::ContextMenu;
 use crate::ui::{MenuEntry, MenuItem};
-use nf_macos::open_with::AppChoice;
 
 /// Everything the menus depend on, gathered when the menu opens.
 pub struct MenuFacts {
@@ -426,12 +426,12 @@ impl Workspace {
         let gather = cx.background_executor().spawn(async move {
             let apps = lookup_target
                 .map(|path| {
-                    nf_macos::open_with::apps_for(&path, || {
+                    crate::platform::open_with::apps_for(&path, || {
                         nf_core::text_sniff::looks_like_text(&path)
                     })
                 })
                 .unwrap_or_default();
-            (apps, nf_macos::pasteboard::read_files().len())
+            (apps, crate::platform::pasteboard::read_files().len())
         });
         cx.spawn_in(window, async move |this, cx| {
             let (open_with, pasteboard_files) = gather.await;

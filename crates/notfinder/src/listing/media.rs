@@ -6,7 +6,7 @@
 //!   only once a row is drawn, newest requests first, in small batches.
 //!   Sorting by one of these columns reads every file of the list (the
 //!   order follows as values arrive).
-//! * Spotlight's index answers first (`nf_macos::file_meta`); images read
+//! * Spotlight's index answers first (`crate::platform::file_meta`); images read
 //!   their own header (rotation-correct size, EXIF date), audio and video
 //!   their length (AVFoundation) and PDFs their page count when Spotlight
 //!   has none.
@@ -150,7 +150,7 @@ impl MediaLoads {
 /// contents in iCloud or a File Provider's cloud) gets only what Spotlight
 /// knows: reading the file itself would download it.
 pub fn read_meta(path: &Path, class: MediaClass) -> MediaMeta {
-    let spot = nf_macos::file_meta::spotlight_meta(path);
+    let spot = crate::platform::file_meta::spotlight_meta(path);
     let mut raw = RawMeta {
         content_created: spot.content_created,
         exif_taken: None,
@@ -164,20 +164,20 @@ pub fn read_meta(path: &Path, class: MediaClass) -> MediaMeta {
     }
     match class {
         MediaClass::Image => {
-            if let Some(header) = nf_macos::image_props::image_header(path) {
+            if let Some(header) = crate::platform::image_props::image_header(path) {
                 raw.width = Some(header.width);
                 raw.height = Some(header.height);
                 raw.exif_taken = header.date_taken.as_deref().and_then(parse_exif_date);
             }
         }
         MediaClass::Audio | MediaClass::Video if raw.duration_secs.is_none() => {
-            raw.duration_secs = nf_macos::file_meta::av_duration(path);
+            raw.duration_secs = crate::platform::file_meta::av_duration(path);
         }
         MediaClass::Document if raw.pages.is_none() => {
             let is_pdf = nf_core::entry::extension_of(&nf_core::entry::display_name(path))
                 .is_some_and(|ext| ext == "pdf");
             if is_pdf {
-                raw.pages = nf_macos::file_meta::pdf_pages(path);
+                raw.pages = crate::platform::file_meta::pdf_pages(path);
             }
         }
         _ => {}

@@ -43,7 +43,7 @@ pub fn apply_dock_icon(cx: &mut App) {
     let setting = super::customization(cx).app_icon.clone();
     if setting.mode == AppIconMode::Default {
         cx.set_global(Preview(None));
-        if let Err(e) = nf_macos::dock_icon::reset_app_icon() {
+        if let Err(e) = crate::platform::dock_icon::reset_app_icon() {
             log::warn!("can't reset the Dock icon: {e}");
         }
         return;
@@ -61,7 +61,7 @@ pub fn apply_dock_icon(cx: &mut App) {
             }
             match result {
                 Ok(png) => {
-                    if let Err(e) = nf_macos::dock_icon::set_app_icon(&png) {
+                    if let Err(e) = crate::platform::dock_icon::set_app_icon(&png) {
                         log::warn!("can't set the Dock icon: {e}");
                     }
                     cx.set_global(Preview(Some(Arc::new(gpui::Image::from_bytes(

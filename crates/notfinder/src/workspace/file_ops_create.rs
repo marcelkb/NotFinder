@@ -256,10 +256,10 @@ impl Workspace {
 /// would open it; otherwise, or when extracting fails (an encrypted zip,
 /// a read-only folder), open it in its default app.
 fn open_archive_blocking(archive: &Path) -> Result<ArchiveOpened, String> {
-    let app = nf_macos::workspace::default_app(archive);
+    let app = crate::platform::workspace::default_app(archive);
     if app
         .as_deref()
-        .is_none_or(nf_macos::workspace::is_archive_utility)
+        .is_none_or(crate::platform::workspace::is_archive_utility)
     {
         match nf_core::ops::archive::extract(archive) {
             Ok(folder) => {
@@ -271,7 +271,7 @@ fn open_archive_blocking(archive: &Path) -> Result<ArchiveOpened, String> {
             Err(e) => log::info!("extracting {archive:?} failed ({e}); opening it in its app"),
         }
     }
-    nf_macos::open_path(archive)
+    crate::platform::open_path(archive)
         .map(|()| ArchiveOpened::InApp)
         .map_err(|e| e.to_string())
 }
@@ -282,7 +282,7 @@ fn alias_beside(target: &Path) -> Result<PathBuf, String> {
     let dir = target.parent().ok_or("no parent folder")?;
     let name = nf_core::entry::display_name(target);
     let staging = dir.join(naming::staging_name(&format!("{name} alias")));
-    nf_macos::files::write_alias(target, &staging).map_err(|e| sys::reason(&e))?;
+    crate::platform::files::write_alias(target, &staging).map_err(|e| sys::reason(&e))?;
     let published = create::first_free(naming::suffixed_candidates(&name, "alias"), |candidate| {
         let to = dir.join(candidate);
         sys::rename_excl_any(&staging, &to).map(|()| to)

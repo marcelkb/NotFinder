@@ -62,7 +62,7 @@ pub fn run_if_requested(cx: &mut App) {
                     .flatten();
                 if let Some(view) = view {
                     // SAFETY: the main window's own view, on the main thread.
-                    unsafe { nf_macos::synthetic::click(view, x, y, clicks) };
+                    unsafe { crate::platform::synthetic::click(view, x, y, clicks) };
                 }
             } else if let Some(size) = parse_size(key) {
                 // "size:700x500" resizes the window (narrow-pane layouts).

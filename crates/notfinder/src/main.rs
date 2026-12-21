@@ -17,6 +17,7 @@ mod ops;
 mod palette;
 mod pane;
 mod paths;
+mod platform;
 mod prefs;
 mod preview;
 mod remote;

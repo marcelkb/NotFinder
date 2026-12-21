@@ -168,7 +168,7 @@ impl Workspace {
         let location = self.active_tab(cx).read(cx).location().clone();
         if let Some(path) = location.local_path().map(|p| p.to_path_buf()) {
             cx.background_executor()
-                .spawn(async move { nf_macos::reveal_in_finder(&[path]) })
+                .spawn(async move { crate::platform::reveal_in_finder(&[path]) })
                 .detach();
         }
     }

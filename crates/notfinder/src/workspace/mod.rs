@@ -214,7 +214,7 @@ impl Workspace {
                 let path = path.clone();
                 let open = cx
                     .background_executor()
-                    .spawn(async move { nf_macos::open_path(&path) });
+                    .spawn(async move { crate::platform::open_path(&path) });
                 cx.spawn(async move |_, cx| {
                     if let Err(e) = open.await {
                         cx.update(|cx| crate::notices::show_error(cx, e.to_string()))

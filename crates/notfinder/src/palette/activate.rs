@@ -102,7 +102,7 @@ impl Palette {
             }),
             RowAction::RevealInFinder => self.close_then(window, cx, move |_, _, cx| {
                 cx.background_executor()
-                    .spawn(async move { nf_macos::reveal_in_finder(&[path]) })
+                    .spawn(async move { crate::platform::reveal_in_finder(&[path]) })
                     .detach();
             }),
             RowAction::CopyPath => {
@@ -254,7 +254,7 @@ fn open_file(ws: &mut Workspace, path: PathBuf, window: &mut Window, cx: &mut Co
     }
     let open = cx
         .background_executor()
-        .spawn(async move { nf_macos::open_path(&path) });
+        .spawn(async move { crate::platform::open_path(&path) });
     cx.spawn(async move |_, cx| {
         if let Err(e) = open.await {
             cx.update(|cx| crate::notices::show_error(cx, e.to_string()))

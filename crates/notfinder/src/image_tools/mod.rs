@@ -98,7 +98,7 @@ fn redetect_if_stale(cx: &mut App) {
 /// `NOTFINDER_CUTOUT_HELPER` (development builds) or `nf-cutout` next to
 /// the main executable; only on macOS 14 or later.
 fn find_cutout_helper() -> Option<PathBuf> {
-    if nf_macos::services::macos_major_version().is_some_and(|v| v < CUTOUT_MIN_MACOS) {
+    if crate::platform::services::macos_major_version().is_some_and(|v| v < CUTOUT_MIN_MACOS) {
         return None;
     }
     let path = match std::env::var_os("NOTFINDER_CUTOUT_HELPER").filter(|p| !p.is_empty()) {
@@ -384,7 +384,7 @@ pub fn register(element: Stateful<Div>, cx: &mut Context<Workspace>) -> Stateful
         }))
         .on_action(cx.listener(|_, a: &act::SetDesktopPicture, _, cx| {
             // AppKit's screen list: on the main thread, and quick.
-            match nf_macos::services::set_desktop_picture(&a.path) {
+            match crate::platform::services::set_desktop_picture(&a.path) {
                 Ok(()) => crate::status_bar::flash(
                     cx,
                     "Desktop picture set",

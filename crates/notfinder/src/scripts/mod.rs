@@ -270,7 +270,7 @@ fn show_in_tab(dir: PathBuf, cx: &mut App) {
         cx.activate(true);
     } else {
         cx.background_executor()
-            .spawn(async move { nf_macos::reveal_in_finder(&[dir]) })
+            .spawn(async move { crate::platform::reveal_in_finder(&[dir]) })
             .detach();
     }
 }

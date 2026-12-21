@@ -62,6 +62,6 @@ pub struct SystemTrash;
 
 impl nf_core::ops::Trash for SystemTrash {
     fn trash(&self, path: &std::path::Path) -> std::io::Result<Option<std::path::PathBuf>> {
-        nf_macos::files::trash_item(path)
+        crate::platform::files::trash_item(path)
     }
 }

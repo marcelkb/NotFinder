@@ -20,7 +20,7 @@ pub const THUMBNAIL_PX: u32 = 1280;
 #[derive(Clone, Debug)]
 pub struct PdfDoc {
     pub path: PathBuf,
-    pub info: nf_macos::pdf::PdfInfo,
+    pub info: crate::platform::pdf::PdfInfo,
 }
 
 #[derive(Debug)]
@@ -80,11 +80,11 @@ pub struct BuildRequest {
 
 /// A Quick Look thumbnail as a picture.
 pub fn thumbnail(path: &Path, name: &str, max_px: u32) -> Option<Picture> {
-    nf_macos::thumbnail::thumbnail(
+    crate::platform::thumbnail::thumbnail(
         path,
         max_px,
         wants_white_page(name),
-        nf_macos::thumbnail::DEFAULT_TIMEOUT,
+        crate::platform::thumbnail::DEFAULT_TIMEOUT,
     )
     .and_then(Picture::from_pixels)
 }
@@ -96,7 +96,7 @@ fn thumbnail_or_nothing(req: &BuildRequest) -> PreviewContent {
 }
 
 fn pdf_or_thumbnail(req: &BuildRequest) -> PreviewContent {
-    match nf_macos::pdf::pdf_info(&req.path) {
+    match crate::platform::pdf::pdf_info(&req.path) {
         Some(info) => PreviewContent::Pdf(PdfDoc {
             path: req.path.clone(),
             info,

@@ -48,7 +48,7 @@ impl Global for CloudState {}
 fn ensure(cx: &mut App) {
     if !cx.has_global::<CloudState>() {
         cx.set_global(CloudState {
-            helper: nf_macos::cloud_helper::find_helper(),
+            helper: crate::platform::cloud_helper::find_helper(),
             busy: HashSet::new(),
             dataless: StatusCache::new(STATUS_TTL, STATUS_CACHE_CAP),
             home: nf_core::places::home_dir(),

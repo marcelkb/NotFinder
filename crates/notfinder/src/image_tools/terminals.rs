@@ -111,7 +111,7 @@ fn locate(terminal: &Terminal, home: &Path) -> Option<PathBuf> {
     let by_id = terminal
         .bundle_ids
         .iter()
-        .find_map(|id| nf_macos::services::app_for_bundle_id(id))
+        .find_map(|id| crate::platform::services::app_for_bundle_id(id))
         .filter(|p| p.is_dir());
     by_id.or_else(|| {
         standard_folders(home)

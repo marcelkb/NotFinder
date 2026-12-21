@@ -7,9 +7,9 @@
 
 use std::path::PathBuf;
 
+use crate::platform::cloud_helper::{HelperCommand, REQUEST_DEADLINE};
 use gpui::Context;
 use nf_core::cloud::{Collect, MAX_DOWNLOAD_FILES, MAX_EVICT_FILES};
-use nf_macos::cloud_helper::{HelperCommand, REQUEST_DEADLINE};
 
 use crate::workspace::Workspace;
 
@@ -54,7 +54,7 @@ pub fn start(kind: JobKind, target: PathBuf, ws: &mut Workspace, cx: &mut Contex
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    nf_macos::cloud_helper::run(&helper, command, &path, REQUEST_DEADLINE)
+                    crate::platform::cloud_helper::run(&helper, command, &path, REQUEST_DEADLINE)
                 })
                 .await;
             if let Err(reason) = result {

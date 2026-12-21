@@ -150,7 +150,7 @@ impl Focusable for Listing {
 impl Listing {
     pub fn new(location: TabLocation, cx: &mut Context<Self>) -> Self {
         // Packages are listed as files; macOS decides what is one (F23).
-        nf_core::package::set_probe(nf_macos::is_package);
+        nf_core::package::set_probe(crate::platform::is_package);
         let observe_prefs = cx.observe_global::<crate::prefs::PrefsGlobal>(|this, cx| {
             if this.arrangement(cx) != this.arranged_with {
                 this.rearrange(cx);
@@ -348,7 +348,7 @@ impl Listing {
                 let path = entry.path.clone();
                 let open = cx
                     .background_executor()
-                    .spawn(async move { nf_macos::open_path(&path) });
+                    .spawn(async move { crate::platform::open_path(&path) });
                 cx.spawn(async move |_, cx| {
                     if let Err(e) = open.await {
                         cx.update(|cx| crate::notices::show_error(cx, e.to_string()))

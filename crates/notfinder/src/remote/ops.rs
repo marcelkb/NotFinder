@@ -185,7 +185,7 @@ fn copy_paths(remote: &RemoteLocation, entries: &[Entry], cx: &mut App) {
         .iter()
         .map(|e| vfs::join(&remote.path, &e.name))
         .collect();
-    nf_macos::pasteboard::write_text(&text.join("\n"));
+    crate::platform::pasteboard::write_text(&text.join("\n"));
     let notice = if text.len() == 1 {
         "Path copied".to_string()
     } else {

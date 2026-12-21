@@ -178,7 +178,7 @@ pub fn show(
         single_folder,
         phone: remote.vfs.kind() == nf_core::vfs::VfsKind::Phone,
         phone_root: super::transfer::is_phone_root(&remote),
-        pasteboard_files: nf_macos::pasteboard::read_files().len(),
+        pasteboard_files: crate::platform::pasteboard::read_files().len(),
         other_pane: super::ops::other_mac_pane(ws, cx).map(|p| nf_core::entry::display_name(&p)),
     };
     let entries = if facts.names.is_empty() {

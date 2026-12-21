@@ -8,9 +8,11 @@ use crate::updater::version;
 
 /// Show AppKit's About panel.
 pub fn show(cx: &mut App) {
-    if let Err(e) =
-        nf_macos::about::show_about_panel("NotFinder", version::CURRENT, &version::build_id())
-    {
+    if let Err(e) = crate::platform::about::show_about_panel(
+        "NotFinder",
+        version::CURRENT,
+        &version::build_id(),
+    ) {
         log::warn!("can't show the About panel: {e:#}");
     }
     cx.activate(true);

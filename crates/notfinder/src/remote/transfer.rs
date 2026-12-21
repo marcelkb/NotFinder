@@ -202,7 +202,7 @@ pub fn download_and_open(items: RemoteItems, cx: &mut App) {
         let placed = task.await;
         let open = cx.background_executor().spawn(async move {
             for path in placed {
-                nf_macos::open_path(&path)?;
+                crate::platform::open_path(&path)?;
             }
             anyhow::Ok(())
         });

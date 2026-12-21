@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::platform::cloud_helper::{self, HelperCommand};
 use gpui::Context;
-use nf_macos::cloud_helper::{self, HelperCommand};
 
 use super::watch::{count_changes, snapshot, Outcome, SyncWatch};
 use crate::pane::TabLocation;

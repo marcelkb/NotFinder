@@ -26,7 +26,7 @@ pub struct CutState {
 impl Ops {
     /// Put `paths` on the pasteboard as files; `cut` marks them for a move.
     pub fn put_files(&mut self, paths: Vec<PathBuf>, cut: bool, cx: &mut Context<Self>) {
-        let change_count = nf_macos::pasteboard::write_files(&paths);
+        let change_count = crate::platform::pasteboard::write_files(&paths);
         crate::status_bar::set_cut_count(cx, if cut { paths.len() } else { 0 });
         self.cut = cut.then_some(CutState {
             paths,
@@ -61,7 +61,7 @@ impl Ops {
     pub fn current_cut(&self) -> Option<&CutState> {
         self.cut
             .as_ref()
-            .filter(|cut| cut.change_count == nf_macos::pasteboard::change_count())
+            .filter(|cut| cut.change_count == crate::platform::pasteboard::change_count())
     }
 
     /// Whether a paste of `sources` should move them (they are the pending

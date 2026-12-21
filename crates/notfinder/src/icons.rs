@@ -74,7 +74,7 @@ fn pack_or_render(
         .or_else(|| render(path, points))
 }
 
-fn to_render_image(pixels: nf_macos::IconPixels) -> Option<Arc<RenderImage>> {
+fn to_render_image(pixels: crate::platform::IconPixels) -> Option<Arc<RenderImage>> {
     let mut bgra = pixels.rgba;
     for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
@@ -87,7 +87,7 @@ fn to_render_image(pixels: nf_macos::IconPixels) -> Option<Arc<RenderImage>> {
 }
 
 fn render(path: &Path, points: u32) -> Option<Arc<RenderImage>> {
-    nf_macos::icon_for_path(path, points * SCALE).and_then(to_render_image)
+    crate::platform::icon_for_path(path, points * SCALE).and_then(to_render_image)
 }
 
 fn generic(key: &IconKey, cx: &App) -> Option<Arc<RenderImage>> {
@@ -179,7 +179,7 @@ pub fn name_icon(name: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
         .slots
         .insert(slot_key.clone(), Slot::Loading);
     let task = cx.background_executor().spawn(async move {
-        nf_macos::icons::icon_for_extension(&ext, SMALL * SCALE).and_then(to_render_image)
+        crate::platform::icons::icon_for_extension(&ext, SMALL * SCALE).and_then(to_render_image)
     });
     cx.spawn(async move |cx| {
         let image = task.await;

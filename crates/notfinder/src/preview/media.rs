@@ -11,12 +11,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::platform::media::NativePlayer;
 use gpui::{
     canvas, div, img, prelude::*, px, AnyElement, Bounds, ObjectFit, Pixels, RenderImage,
     SharedString, StyledImage, Window,
 };
 use nf_core::info::media::{MediaDetails, ATTRIBUTES};
-use nf_macos::media::NativePlayer;
 
 use super::image::Picture;
 use crate::theme::Colors;
@@ -49,7 +49,10 @@ pub fn build(path: &Path, name: &str, video: bool, playable: bool) -> MediaPrevi
     };
     let poster = super::content::thumbnail(path, name, max_px);
     let size = std::fs::metadata(path).ok().map(|m| m.len());
-    let details = MediaDetails::parse(&nf_macos::tools::media_metadata(path, ATTRIBUTES), size);
+    let details = MediaDetails::parse(
+        &crate::platform::tools::media_metadata(path, ATTRIBUTES),
+        size,
+    );
     MediaPreview {
         path: path.to_path_buf(),
         is_video: video,

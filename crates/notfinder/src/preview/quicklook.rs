@@ -40,8 +40,8 @@ pub fn ns_view(window: &Window) -> Option<*mut std::ffi::c_void> {
 
 /// ⇧Space / ⌘Y: open the panel, or close it if it is open.
 pub fn toggle(listing: &Listing, window: &Window, _cx: &App) {
-    if nf_macos::quicklook::is_visible() {
-        nf_macos::quicklook::close();
+    if crate::platform::quicklook::is_visible() {
+        crate::platform::quicklook::close();
         return;
     }
     show_paths(&targets(listing), window);
@@ -55,16 +55,16 @@ pub fn show_paths(paths: &[PathBuf], window: &Window) {
     if let Some(view) = ns_view(window) {
         // SAFETY: GPUI's window handle points at the live content NSView;
         // actions run on the main thread.
-        unsafe { nf_macos::quicklook::show(view, paths) };
+        unsafe { crate::platform::quicklook::show(view, paths) };
     }
 }
 
 /// Keep an open panel on the current selection.
 pub fn follow(listing: &Listing) {
-    if nf_macos::quicklook::is_visible() {
+    if crate::platform::quicklook::is_visible() {
         let paths = targets(listing);
         if !paths.is_empty() {
-            nf_macos::quicklook::update(&paths);
+            crate::platform::quicklook::update(&paths);
         }
     }
 }

@@ -4,7 +4,7 @@
 //!    NotFinder itself doesn't keep the volume busy (the active pane stays
 //!    active), and the sidebar forgets cached folders on it;
 //! 2. a sticky notice says `Ejecting "name"…`;
-//! 3. `nf_macos::eject::eject_volume` runs in the background (eject, then
+//! 3. `crate::platform::eject::eject_volume` runs in the background (eject, then
 //!    unmount as a fallback);
 //! 4. the notice becomes `Ejected "name"` or `Couldn't eject "name": reason`
 //!    (auto-hiding), and the volume list is rescanned right away.
@@ -32,7 +32,7 @@ pub fn eject(
     let mount = path.clone();
     let task = cx
         .background_executor()
-        .spawn(async move { nf_macos::eject::eject_volume(&mount) });
+        .spawn(async move { crate::platform::eject::eject_volume(&mount) });
     let sidebar = sidebar.downgrade();
     cx.spawn(async move |cx| {
         let result = task.await;

@@ -178,7 +178,7 @@ impl GetInfo {
     fn reveal(&mut self, cx: &mut Context<Self>) {
         let path = self.path();
         cx.background_executor()
-            .spawn(async move { nf_macos::reveal_in_finder(&[path]) })
+            .spawn(async move { crate::platform::reveal_in_finder(&[path]) })
             .detach();
     }
 

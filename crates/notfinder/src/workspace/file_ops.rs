@@ -136,7 +136,7 @@ fn shows_local_items(location: &TabLocation) -> bool {
 
 fn reveal(paths: Vec<PathBuf>, cx: &mut App) {
     cx.background_executor()
-        .spawn(async move { nf_macos::reveal_in_finder(&paths) })
+        .spawn(async move { crate::platform::reveal_in_finder(&paths) })
         .detach();
 }
 
@@ -146,7 +146,9 @@ fn share(paths: &[PathBuf], at: (f32, f32), window: &Window) {
     }
     if let Some(view) = crate::ops::ns_view(window) {
         // SAFETY: the window's own content view, on the main thread.
-        unsafe { nf_macos::open_with::show_share_picker(view, paths, (at.0 as f64, at.1 as f64)) };
+        unsafe {
+            crate::platform::open_with::show_share_picker(view, paths, (at.0 as f64, at.1 as f64))
+        };
     }
 }
 
@@ -154,7 +156,7 @@ fn open_files(paths: Vec<PathBuf>, cx: &mut App) {
     let open = cx.background_executor().spawn(async move {
         paths
             .iter()
-            .filter_map(|p| nf_macos::open_path(p).err())
+            .filter_map(|p| crate::platform::open_path(p).err())
             .map(|e| e.to_string())
             .collect::<Vec<_>>()
     });
@@ -326,7 +328,7 @@ impl Workspace {
             return;
         }
         let text: Vec<String> = targets.iter().map(|p| p.display().to_string()).collect();
-        nf_macos::pasteboard::write_text(&text.join("\n"));
+        crate::platform::pasteboard::write_text(&text.join("\n"));
         crate::notices::show(cx, messages::copy_path_notice(targets.len()));
     }
 
@@ -474,7 +476,7 @@ impl Workspace {
             Command::Open => self.open_targets(targets, window, cx),
             Command::OpenWith(app) => {
                 cx.background_executor()
-                    .spawn(async move { nf_macos::open_with::open_with(&targets, &app) })
+                    .spawn(async move { crate::platform::open_with::open_with(&targets, &app) })
                     .detach();
             }
             Command::Copy => self.put_on_pasteboard(targets, false, cx),
@@ -526,7 +528,7 @@ impl Workspace {
                     targets
                         .iter()
                         .filter_map(|p| {
-                            nf_macos::files::set_label(p, label)
+                            crate::platform::files::set_label(p, label)
                                 .err()
                                 .map(|e| sys::reason_at(&e, p))
                         })

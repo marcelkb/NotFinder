@@ -2,8 +2,8 @@
 //! preferences belong to another area delegate to that area's module
 //! (connections, script actions).
 
+use crate::platform::default_handler as handler;
 use gpui::{div, prelude::*, px, AnyElement, App, Context, Global, SharedString, Window};
-use nf_macos::default_handler as handler;
 
 use super::widgets::{self, card, row, row_with_note, switch};
 use super::SettingsView;

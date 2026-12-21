@@ -38,7 +38,7 @@ pub fn paste_into_mac(folder: PathBuf, cx: &mut Context<Workspace>) -> bool {
     if remembered.is_none() {
         return false;
     }
-    let mac_files = nf_macos::pasteboard::read_files();
+    let mac_files = crate::platform::pasteboard::read_files();
     match clipboard::decide(mac_files, true, false) {
         Paste::Download => {
             if let Some(items) = remembered {
@@ -53,7 +53,7 @@ pub fn paste_into_mac(folder: PathBuf, cx: &mut Context<Workspace>) -> bool {
 /// Paste into a server or phone folder: upload the Mac files on the
 /// pasteboard (always copies; the Mac originals stay, even after ⌘X).
 pub fn paste_into_remote(dest: RemoteLocation, cx: &mut Context<Workspace>) {
-    let mac_files = nf_macos::pasteboard::read_files();
+    let mac_files = crate::platform::pasteboard::read_files();
     let remembered = clipboard::remembered(cx).is_some();
     match clipboard::decide(mac_files, remembered, true) {
         Paste::Upload(files) => upload_into(cx.entity().downgrade(), files, dest, cx),
