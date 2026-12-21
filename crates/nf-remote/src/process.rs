@@ -107,7 +107,8 @@ fn collect(rx: mpsc::Receiver<Vec<u8>>, deadline: Instant) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-#[cfg(test)]
+// The tests run /bin/sh and /bin/sleep; SFTP is not offered on Windows yet.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

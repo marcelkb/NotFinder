@@ -2,6 +2,10 @@
 //! the command line, the process plumbing and the error mapping are
 //! exercised without any server. (Talking to a real server needs an sshd,
 //! which these tests don't start.)
+//!
+//! Unix only: Windows' OpenSSH has no connection sharing (ControlMaster)
+//! and no /dev/null, and SFTP is not offered on Windows yet.
+#![cfg(unix)]
 
 use std::path::PathBuf;
 
