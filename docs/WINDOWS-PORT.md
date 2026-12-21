@@ -110,8 +110,8 @@ clipboard, `reveal_path` and `open_with_system`; it has no menu bar (`set_menus`
 
 ## Status (branch `windows-port`, 2026-12-21)
 
-Checked by Windows CI (`nf-core`, `nf-search`, `nf-win`, `nf-remote`: clippy and tests)
-and on macOS; the app itself has not run on Windows yet.
+Checked by Windows CI (`nf-core`, `nf-search`, `nf-win`, `nf-remote`: clippy and tests;
+the app builds) and on macOS; the app itself has not run on Windows yet.
 
 Done:
 - Section 1 (split on macOS), section 3 (`sys/windows/`), section 4 (`nf-win`: Recycle
@@ -124,22 +124,23 @@ Done:
 - Compress, Extract Here and archive previews with `tar.exe`.
 - SFTP passwords in the Credential Manager (`nf-remote` builds; SFTP itself stays off).
 - The app hides what `CAPABILITIES` says Windows lacks: context menu, menu bar, key
-  actions (palette, shortcuts), Eject, Set Desktop Picture.
+  actions (palette, shortcuts), Eject, Set Desktop Picture, Settings' App Icon and "Open
+  folders in NotFinder" (also in the settings search).
 - Key bindings as `secondary-…` (Ctrl off macOS); Windows Explorer preset is the default
-  there, views on Ctrl+Shift+1…4; macOS-only fixed keys stay on macOS.
+  there, views on Ctrl+Shift+1…4, Switch Pane on F6; macOS-only fixed keys stay on macOS.
+  Key hints read "Ctrl+Shift+N" off macOS.
 - Window buttons and drag area in the title strip off macOS.
-- Folder sizes never follow junctions (tested with a loop).
+- Folder sizes never follow junctions (tested with a loop); hard links count once in Disk
+  Usage and Duplicates (each file is opened for its identity).
+- "N folders not readable" in Disk Usage and Duplicates: the Full Disk Access tooltip and
+  link only on macOS.
+- The app builds in Windows CI; the step is required.
 
 Open:
-- The app build on Windows (CI step `cargo build (app, not required yet)`); then make it
-  required and do the click test (section 8).
-- Disk Usage counts hard links twice on Windows: `read_dir_bulk` reports `link_count: 1`.
-- Settings still show App Icon and "Open folders in NotFinder" on Windows; the Full Disk
-  Access hint in Disk Usage and Duplicates is macOS text.
-- Switch Pane is on Alt+Tab, which Windows keeps for switching apps.
-- On Windows by hand: the title strip's path click inside the drag area, double-click to
-  maximize, ⌃/Ctrl shown as ⌃ in key hints.
-
+- The click test (section 8), including the title strip's path click inside the drag area
+  and double-click to maximize.
+- Fixed key symbols in help texts: the "Also ⌘⇧]" hints in the shortcut list and a few
+  Settings descriptions still show macOS symbols.
 
 ### 1. Split on macOS first (no behaviour change)
 
