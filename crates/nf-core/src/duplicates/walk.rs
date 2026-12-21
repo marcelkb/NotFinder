@@ -227,7 +227,7 @@ mod tests {
         fs::write(root.join("Tool.app/Contents/f.bin"), &kb).unwrap();
         fs::create_dir_all(root.join("Pics.photoslibrary/originals")).unwrap();
         fs::write(root.join("Pics.photoslibrary/originals/g.jpg"), &kb).unwrap();
-        std::os::unix::fs::symlink(root.join("a.jpg"), root.join("link.jpg")).unwrap();
+        crate::sys::symlink(&root.join("a.jpg"), &root.join("link.jpg")).unwrap();
         fs::hard_link(root.join("a.jpg"), root.join("Photos/a-link.jpg")).unwrap();
 
         let found = walk(&root);
@@ -264,6 +264,8 @@ mod tests {
     }
 
     #[test]
+    // Unix permission bits: Windows has no such mode.
+    #[cfg(unix)]
     fn unreadable_folders_are_counted() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();

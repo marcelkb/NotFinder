@@ -194,7 +194,6 @@ pub(crate) fn sweep_stale_staging(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
     fn ctx<'a>(
         progress: &'a Progress,
@@ -216,7 +215,7 @@ mod tests {
         fs::write(root.join("a.txt"), "alpha").unwrap();
         fs::write(root.join("sub/b.txt"), "beta").unwrap();
         fs::write(root.join("sub/deeper/c.txt"), "gamma").unwrap();
-        std::os::unix::fs::symlink("a.txt", root.join("link")).unwrap();
+        sys::symlink(Path::new("a.txt"), &root.join("link")).unwrap();
     }
 
     fn check_tree(root: &Path) {
@@ -254,12 +253,14 @@ mod tests {
     }
 
     fn filetime_of(path: &Path) -> (i64, i64) {
-        let m = fs::symlink_metadata(path).unwrap();
-        (m.mtime(), m.mtime_nsec())
+        sys::modified_stamp(&fs::symlink_metadata(path).unwrap())
     }
 
     #[test]
+    // Unix permission bits: Windows has no such mode.
+    #[cfg(unix)]
     fn read_only_folders_keep_their_mode() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let src = dir.path().join("ro");
         fs::create_dir(&src).unwrap();
@@ -297,6 +298,8 @@ mod tests {
     }
 
     #[test]
+    // Named pipes in a folder exist on unix only.
+    #[cfg(unix)]
     fn records_sources_and_skips_specials() {
         let dir = tempfile::tempdir().unwrap();
         let src = dir.path().join("src");

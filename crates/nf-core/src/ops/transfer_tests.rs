@@ -198,7 +198,7 @@ fn folders_never_go_into_themselves() {
     }
     // Also through a symlink to the destination.
     let link = f.root.join("link");
-    std::os::unix::fs::symlink(top.join("inner"), &link).unwrap();
+    sys::symlink(&top.join("inner"), &link).unwrap();
     let out = run_req(&f, vec![item(&top, NamePolicy::Own)], &link, Mode::Copy);
     assert!(out.placed.is_empty());
 }
@@ -315,6 +315,8 @@ fn changed_sources_are_kept() {
 }
 
 #[test]
+// The read-only attribute on Windows doesn't block a move, only deletion.
+#[cfg(target_os = "macos")]
 fn moving_a_locked_item_says_it_is_locked() {
     let f = fixture();
     let (src, dst) = (f.root.join("src"), f.root.join("dst"));
@@ -322,9 +324,7 @@ fn moving_a_locked_item_says_it_is_locked() {
     fs::create_dir_all(&dst).unwrap();
     let file = src.join("locked.txt");
     fs::write(&file, "x").unwrap();
-    let c = sys::c_path(&file).unwrap();
-    // SAFETY: valid NUL-terminated path.
-    assert_eq!(unsafe { libc::lchflags(c.as_ptr(), libc::UF_IMMUTABLE) }, 0);
+    sys::lock(&file).unwrap();
     let out = run_req(&f, vec![item(&file, NamePolicy::Own)], &dst, Mode::Move);
     assert_eq!(out.problems, ["Couldn't move “locked.txt”: it is locked"]);
     sys::unlock(&file).unwrap();

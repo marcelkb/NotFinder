@@ -407,6 +407,8 @@ mod tests {
     }
 
     #[test]
+    // Unix permission bits: Windows has no such mode.
+    #[cfg(unix)]
     fn unreadable_folders_are_counted() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();

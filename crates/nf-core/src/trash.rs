@@ -214,6 +214,8 @@ mod tests {
     }
 
     #[test]
+    // Unix permission bits: Windows has no such mode.
+    #[cfg(unix)]
     fn only_the_first_folder_decides_about_errors() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();

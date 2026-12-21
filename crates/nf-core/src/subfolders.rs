@@ -130,8 +130,8 @@ mod tests {
         std::fs::create_dir(root.join(".git")).unwrap();
         std::fs::create_dir(root.join("Tool.app")).unwrap();
         std::fs::write(root.join("file.txt"), b"x").unwrap();
-        std::os::unix::fs::symlink(root.join("b"), root.join("link")).unwrap();
-        std::os::unix::fs::symlink(root.join("file.txt"), root.join("file-link")).unwrap();
+        crate::sys::symlink(&root.join("b"), &root.join("link")).unwrap();
+        crate::sys::symlink(&root.join("file.txt"), &root.join("file-link")).unwrap();
         let list = list_subfolders(root).unwrap();
         let names: Vec<_> = list.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, vec![".git", "A", "b", "link"]);
