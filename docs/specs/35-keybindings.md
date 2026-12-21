@@ -382,6 +382,11 @@ shortcuts and act on the focused main window's active pane.
   key press itself is still dispatched by the keymap (section 6), so a menu
   key equivalent must not also fire the action a second time.
 * Clicking the Dock icon when no window is open reopens the main window.
+* Off macOS there is no **NotFinder** menu. Its items move to where Windows
+  users look for them: **Exit** (quit) at the end of File, **Settings…** at
+  the end of Edit, and **About NotFinder** at the end of Help when the
+  platform offers an About panel. Services, Hide, Hide Others and Show All
+  do not exist there.
 * NotFinder additions [nice], optional: an Edit menu (Undo/Redo file
   operation, Copy/Cut/Paste files, Select All), a Window menu (Minimize,
   Zoom) and a Help menu with "Keyboard Shortcuts" (F1).

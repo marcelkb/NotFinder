@@ -15,16 +15,48 @@ fn offered(available: bool, item: MenuItem) -> Option<MenuItem> {
     available.then_some(item)
 }
 
+/// macOS keeps the app's own menu; elsewhere its items move where Windows
+/// users look for them: Exit at the end of File, Settings… in Edit, About
+/// in Help.
+const APP_MENU: bool = cfg!(target_os = "macos");
+
 pub fn install(cx: &mut App) {
-    cx.set_menus(vec![
-        app_menu(),
-        file_menu(),
-        edit_menu(),
-        view_menu(),
-        go_menu(),
-        window_menu(),
+    cx.set_menus(menus());
+}
+
+fn menus() -> Vec<Menu> {
+    [
+        APP_MENU.then(app_menu),
+        Some(file_menu()),
+        Some(edit_menu()),
+        Some(view_menu()),
+        Some(go_menu()),
+        Some(window_menu()),
+        Some(help_menu()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// Items that live in the app menu on macOS, appended to `menu` elsewhere.
+fn with_app_items(mut menu: Menu, items: Vec<Option<MenuItem>>) -> Menu {
+    let items: Vec<MenuItem> = items.into_iter().flatten().collect();
+    if !APP_MENU && !items.is_empty() {
+        menu.items.push(MenuItem::separator());
+        menu.items.extend(items);
+    }
+    menu
+}
+
+fn help_menu() -> Menu {
+    with_app_items(
         crate::settings::shortcuts::help_menu(),
-    ]);
+        vec![offered(
+            CAPABILITIES.about_panel,
+            MenuItem::action("About NotFinder", app::About),
+        )],
+    )
 }
 
 fn app_menu() -> Menu {
@@ -53,6 +85,13 @@ fn app_menu() -> Menu {
 }
 
 fn file_menu() -> Menu {
+    with_app_items(
+        file_items(),
+        vec![Some(MenuItem::action("Exit", app::Quit))],
+    )
+}
+
+fn file_items() -> Menu {
     Menu {
         name: "File".into(),
         items: [
@@ -111,6 +150,13 @@ fn file_menu() -> Menu {
 }
 
 fn edit_menu() -> Menu {
+    with_app_items(
+        edit_items(),
+        vec![Some(MenuItem::action("Settings…", app::OpenSettings))],
+    )
+}
+
+fn edit_items() -> Menu {
     Menu {
         name: "Edit".into(),
         items: vec![
@@ -218,5 +264,62 @@ fn window_menu() -> Menu {
             MenuItem::action("Show Previous Tab", tabs::PreviousTab),
             MenuItem::action("Move Tab to Split View", tabs::SplitRight),
         ],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(menu: &Menu) -> Vec<String> {
+        menu.items
+            .iter()
+            .filter_map(|item| match item {
+                MenuItem::Action { name, .. } => Some(name.to_string()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn menu(title: &str) -> Menu {
+        menus()
+            .into_iter()
+            .find(|m| m.name == title)
+            .unwrap_or_else(|| panic!("no {title} menu"))
+    }
+
+    // ===== Core behavior =====
+
+    #[test]
+    fn the_app_menu_exists_on_macos_only() {
+        let titles: Vec<String> = menus().iter().map(|m| m.name.to_string()).collect();
+        let mut expected = vec!["File", "Edit", "View", "Go", "Window", "Help"];
+        if cfg!(target_os = "macos") {
+            expected.insert(0, "NotFinder");
+        }
+        assert_eq!(titles, expected);
+    }
+
+    #[test]
+    fn off_macos_exit_ends_file_and_settings_ends_edit() {
+        let file = names(&menu("File"));
+        let edit = names(&menu("Edit"));
+        if cfg!(target_os = "macos") {
+            assert!(!file.contains(&"Exit".to_string()));
+            assert!(!edit.contains(&"Settings…".to_string()));
+        } else {
+            assert_eq!(file.last().map(String::as_str), Some("Exit"));
+            assert_eq!(edit.last().map(String::as_str), Some("Settings…"));
+        }
+    }
+
+    // ===== Coverage and null checks =====
+
+    #[test]
+    fn help_has_no_stray_separator_without_about() {
+        let help = menu("Help");
+        assert!(!matches!(help.items.last(), Some(MenuItem::Separator)));
+        let about = names(&help).contains(&"About NotFinder".to_string());
+        assert_eq!(about, !APP_MENU && CAPABILITIES.about_panel);
     }
 }
