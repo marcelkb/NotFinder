@@ -146,6 +146,9 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
         let bright = theme.text_muted;
         div()
             .id("title-path")
+            // Off macOS the strip is a drag area: without this a click on
+            // the path would move the window instead of copying.
+            .when(DRAWS_WINDOW_BUTTONS, |d| d.occlude())
             .min_w_0()
             .truncate()
             .cursor_pointer()
@@ -200,7 +203,9 @@ pub fn render(location: &TabLocation, window: &mut Window, cx: &App) -> impl Int
 }
 
 /// Minimize, maximize (restore when maximized) and close, at the strip's
-/// right end. The system acts on them: they only need to be there.
+/// right end. The system acts on them: they only need to be there, above
+/// the drag area (GPUI reports the first control area under the mouse,
+/// and the strip's comes first unless the button blocks it).
 fn window_buttons(window: &Window, cx: &App) -> impl IntoElement {
     let theme = cx.theme();
     let maximize = if window.is_maximized() { "❐" } else { "□" };
@@ -219,6 +224,8 @@ fn window_buttons(window: &Window, cx: &App) -> impl IntoElement {
             .justify_center()
             .text_color(theme.text_muted)
             .hover(move |s| s.bg(hover.0).text_color(hover.1))
+            // Hides the strip's drag area below, so the system sees a button.
+            .occlude()
             .window_control_area(area)
             .child(glyph)
     };
