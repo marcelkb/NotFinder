@@ -35,6 +35,9 @@ nf-mtp = { path = "crates/nf-mtp" }
 
 # Windows API (nf-core's sys/windows, nf-win)
 windows-sys = "0.61"
+# COM interfaces windows-sys lacks (nf-win: the system icon lists); the
+# version GPUI already uses on Windows
+windows = "0.61"
 
 # UI
 gpui = "0.2.2"

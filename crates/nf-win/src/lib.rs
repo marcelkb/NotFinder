@@ -5,14 +5,15 @@
 #![cfg(windows)]
 
 pub mod files;
+pub mod icons;
 pub mod pasteboard;
 mod unsupported;
 pub mod workspace;
 
 pub use nf_core::desktop::{Capabilities, IconPixels, ImagePixels};
 pub use unsupported::{
-    about, bitmap, cloud_helper, default_handler, dock_icon, drag, eject, file_meta, icons,
-    image_props, media, open_with, pdf, quicklook, services, synthetic, thumbnail, tools,
+    about, bitmap, cloud_helper, default_handler, dock_icon, drag, eject, file_meta, image_props,
+    media, open_with, pdf, quicklook, services, synthetic, thumbnail, tools,
 };
 pub use workspace::{is_package, open_path, reveal_in_finder};
 

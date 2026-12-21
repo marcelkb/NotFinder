@@ -143,21 +143,6 @@ pub mod file_meta {
     }
 }
 
-pub mod icons {
-    use std::path::Path;
-
-    pub use nf_core::desktop::IconPixels;
-
-    /// No system icons yet: the app draws its generic ones.
-    pub fn icon_for_path(_path: &Path, _size_px: u32) -> Option<IconPixels> {
-        None
-    }
-
-    pub fn icon_for_extension(_ext: &str, _size_px: u32) -> Option<IconPixels> {
-        None
-    }
-}
-
 pub mod image_props {
     use std::path::Path;
 

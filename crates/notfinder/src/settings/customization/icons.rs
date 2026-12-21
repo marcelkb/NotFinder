@@ -158,17 +158,16 @@ fn choose_pack(window: &mut Window, cx: &mut App) {
     folder_picker::show(picker, window, cx);
 }
 
-/// What the file list shows without a pack: the system's icons on macOS,
-/// NotFinder's own elsewhere (there is no system icon lookup there yet).
+/// What the file list shows without a pack: the system's icons.
 const SYSTEM_ICONS: &str = if cfg!(target_os = "macos") {
     "macOS icons"
 } else {
-    "built-in icons"
+    "Windows icons"
 };
 const SYSTEM_ICON: &str = if cfg!(target_os = "macos") {
     "macOS icon"
 } else {
-    "built-in icon"
+    "Windows icon"
 };
 
 pub fn render_icon_pack(_view: &mut SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
